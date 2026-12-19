@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>جرس حروف العنة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14123a;--t1:#ff7a1a;--t2:#12c9b5;--gold:#ffc83d;--c:#6a62a8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:#fff;background:radial-gradient(circle at 50% 40%,var(--c),var(--bg) 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));text-align:center;transition:background .4s}
+h1{font:400 40px Lalezar,Cairo;margin:0;color:var(--gold)}
+input,button{font:inherit}
+#rm{width:180px;text-align:center;font-size:34px;font-weight:900;border-radius:16px;border:3px solid #fff8;background:#0004;color:#fff;padding:8px}
+.tb{display:flex;gap:12px}
+.tb button{border:0;border-radius:16px;padding:14px 22px;font-weight:900;font-size:20px;color:#fff;cursor:pointer}
+#pb{width:min(70vw,300px);aspect-ratio:1;border-radius:50%;border:8px solid #fff8;font:400 48px Lalezar;color:#fff;background:#0006;transition:.2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#pb.go{background:var(--c);animation:beat 1s infinite}
+#pb.go:active{transform:scale(.92)}
+#pb.ans{background:var(--gold);color:#2a2160}
+@keyframes beat{50%{box-shadow:0 14px 40px -4px #fff8}}
+#pm{font-weight:900;font-size:20px;min-height:30px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="jn"><h1>حروف العنة</h1><p>اكتب رقم الغرفة واختر فريقك</p><input id="rm" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="رقم الغرفة"><div class="tb" style="margin-top:16px"><button style="background:var(--t1)" data-t="1">الفريق ١</button><button style="background:var(--t2)" data-t="2">الفريق ٢</button></div></div>
+<div id="pv" hidden><h1 id="pt"></h1><button id="pb" class="wait">…</button><div id="pm"></div></div>
+<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search);
+function go(room,t){
+ $('#jn').hidden=true;$('#pv').hidden=false;document.body.style.setProperty('--c','var(--t'+t+')');
+ const b=$('#pb'),m=$('#pm');$('#pt').textContent='الفريق '+t;
+ const set=(x,c,y)=>{b.textContent=x;b.className=c;m.textContent=y||''};
+ set('…','wait','جارٍ الاتصال…');
+ if(!window.Ably||!window.CFG||CFG.ABLY_KEY.includes('ضع')){m.textContent='الجرس غير مفعّل: المفتاح غير مضبوط';return}
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+ const A=new Ably.Realtime({key:CFG.ABLY_KEY,clientId:'p'+t+'-'+Math.random().toString(36).slice(2,8)}),CH=A.channels.get('hq-'+room);
+ let last={s:'idle'},sig='',ct;
+ const draw=()=>{const d=last;if(d.n)$('#pt').textContent=d.n[t-1];clearInterval(ct);
+  if(d.s=='open'&&d.al.includes(t))set('اضغط!','go','سارع قبل الفريق الآخر');
+  else if(d.s=='open')set('انتظر','wait','الفرصة الآن للفريق الآخر');
+  else if(d.s=='ans'&&d.t==t){let n=3;set('جاوب!','ans','ثلاث ثوانٍ فقط: 3');ct=setInterval(()=>{n--;m.textContent=n>0?'ثلاث ثوانٍ فقط: '+n:'انتهى الوقت';if(n<=0)clearInterval(ct)},1000)}
+  else if(d.s=='ans')set('سبقك!','wait','الفريق الآخر يجيب');
+  else set('انتظر','wait','اختاروا حرفاً من الشاشة')};
+ A.connection.on('connected',()=>{CH.presence.enter({t}).catch(()=>{});if(sig==='')set('انتظر','wait','بانتظار المقدّم…')});
+ A.connection.on('failed',()=>{m.textContent='فشل الاتصال، تحقق من رقم الغرفة'});
+ CH.subscribe('st',x=>{const d=x.data;if(!d||!d.s)return;last=d;const g=JSON.stringify([d.s,d.al,d.t]);if(g!=sig){sig=g;draw()}});
+ b.onpointerdown=()=>{if(b.className!='go')return;navigator.vibrate&&navigator.vibrate(80);set('تم ✓','wait','');sig='';CH.publish('buzz',{t}).catch(()=>{})};
+}
+const r=Q.get('room'),t=+Q.get('team');
+if(/^\d{4}$/.test(r||'')&&(t==1||t==2))go(r,t);
+else document.querySelectorAll('.tb button').forEach(x=>x.onclick=()=>{const v=$('#rm').value.trim();if(/^\d{4}$/.test(v))go(v,+x.dataset.t);else $('#rm').focus()});
+</script>
+</body>
+</html>

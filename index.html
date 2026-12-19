@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>حروف العنة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14123a;--bg2:#2a2068;--panel:#1f1a52;--ink:#fff7e6;--mut:#a9a3d9;--gold:#ffc83d;--t1:#ff7a1a;--t2:#12c9b5;--free:#f3e9d2;--fink:#2a2160;--line:#ffffff24;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4efff;--bg2:#ddd0ff;--panel:#fff;--ink:#241c5c;--mut:#6a62a8;--free:#efe4c8;--line:#241c5c26;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4efff;--bg2:#ddd0ff;--panel:#fff;--ink:#241c5c;--mut:#6a62a8;--free:#efe4c8;--line:#241c5c26;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:var(--ink);background:radial-gradient(circle at 80% -10%,var(--bg2),var(--bg) 65%) fixed}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px}
+h1{margin:0;font:400 clamp(34px,6vw,54px)/1 Lalezar,Cairo,sans-serif;color:var(--gold);letter-spacing:.5px;text-shadow:0 3px 0 #0003}
+h1 small{font-size:.5em;color:var(--ink);margin-inline-start:8px}
+nav{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:40px;border:1px solid var(--line)}
+nav button{border:0;background:none;padding:8px 20px;border-radius:30px;font-weight:700;transition:.25s}
+nav button.on{background:var(--gold);color:#2a2160}
+main{max-width:980px;margin:0 auto;padding:0 14px 40px}
+.view{display:none}.view.on{display:block;animation:vin .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes vin{from{opacity:0;transform:translateY(24px) scale(.98)}}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
+.team{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px;transition:.4s}
+.team .dot{width:44px;height:50px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-items:center;font:400 24px Lalezar;color:#fff;background:var(--c)}
+.team input{background:none;border:0;border-bottom:1px dashed var(--line);width:100%;font-weight:900;font-size:17px;padding:2px}
+.team small{color:var(--mut);display:block}
+.team.on{border-color:var(--c);transform:translateY(-4px);box-shadow:0 10px 30px -8px var(--c);animation:beat 1.4s infinite}
+@keyframes beat{50%{box-shadow:0 14px 40px -4px var(--c)}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:8px 0}
+.bar label{color:var(--mut);font-size:14px}
+.bar select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.btn{border:0;border-radius:14px;padding:10px 18px;font-weight:900;background:var(--gold);color:#2a2160;transition:transform .2s,box-shadow .2s;box-shadow:0 4px 0 #b38600}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b38600}
+.btn.g{background:var(--panel);color:var(--ink);box-shadow:0 4px 0 var(--line);border:1px solid var(--line)}
+.btn.ok{background:#2fcf7c;box-shadow:0 4px 0 #1b8a50}.btn.no{background:#ff5470;color:#fff;box-shadow:0 4px 0 #b02a42}
+.hint{text-align:center;color:var(--mut);font-size:14px;margin:4px 0 8px}
+svg.board{width:100%;height:auto;display:block;filter:drop-shadow(0 20px 30px #0005)}
+.cell{cursor:pointer}
+.cell .in{transform-box:fill-box;transform-origin:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1);animation:enter .6s backwards;animation-delay:var(--d)}
+@keyframes enter{from{transform:scale(0) rotate(-90deg);opacity:0}}
+.hx{fill:var(--free);stroke:var(--bg);stroke-width:3;transition:fill .5s}
+.lt{font:400 40px Lalezar,Cairo;fill:var(--fink);pointer-events:none}
+.cell:not(.o1):not(.o2):hover .in{transform:scale(1.12) rotate(-3deg)}
+.o1 .hx{fill:var(--t1)}.o2 .hx{fill:var(--t2)}.o1 .lt,.o2 .lt{fill:#fff}
+.o1,.o2{cursor:default}
+.pop .in{animation:pop .7s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:scale(.3) rotate(-120deg)}60%{transform:scale(1.35) rotate(10deg)}100%{transform:scale(1)}}
+.win .hx{stroke:var(--gold);stroke-width:6;animation:glow .7s infinite alternate}
+@keyframes glow{to{filter:brightness(1.4)}}
+.dim{opacity:.3;transition:opacity .6s}
+.md{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:#0009;backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:.3s;z-index:5}
+.md.show{opacity:1;visibility:visible}
+.card{width:min(560px,100%);background:var(--panel);border-radius:26px;padding:22px;text-align:center;border:3px solid var(--c,var(--gold));transform:scale(.6) translateY(60px);transition:transform .45s cubic-bezier(.2,1.5,.4,1)}
+.md.show .card{transform:none}
+.ban{display:inline-block;background:var(--c);color:#fff;font-weight:900;border-radius:20px;padding:4px 16px;margin-bottom:10px}
+.qrow{display:flex;gap:16px;align-items:center;justify-content:center;margin:6px 0 14px}
+.big{width:96px;height:108px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--free);color:var(--fink);display:grid;place-items:center;font:400 62px Lalezar;animation:wob 2.5s infinite}
+@keyframes wob{50%{transform:rotate(6deg) scale(1.05)}}
+.ring{position:relative;width:80px;height:80px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:400 28px Lalezar}
+.ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+#rg{stroke:var(--gold);transition:stroke .3s}
+#qt{font-size:clamp(20px,4vw,26px);font-weight:900;margin:8px 0 14px;line-height:1.5}
+#ans{min-height:54px;font:400 34px Lalezar;color:var(--gold);filter:blur(14px);opacity:.2;transition:.5s;user-select:none}
+#ans.rv{filter:none;opacity:1;animation:vin .5s}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.pulse{animation:shake .5s 3}
+@keyframes shake{25%{transform:translateX(7px)}75%{transform:translateX(-7px)}}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translate(-50%,80px);background:var(--gold);color:#2a2160;font-weight:900;padding:10px 22px;border-radius:30px;transition:.35s;z-index:9}
+.toast.show{transform:translate(-50%,0)}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:8}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;margin:10px 0 16px}
+.chip{position:relative;border:2px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 0 4px;font:400 28px Lalezar;transition:.2s}
+.chip:hover{transform:translateY(-3px)}
+.chip.on{background:var(--gold);color:#2a2160;border-color:var(--gold);transform:scale(1.08)}
+.chip i{display:block;font:700 11px Cairo;font-style:normal;color:var(--mut)}.chip.on i{color:#2a2160}
+.chip.z{border-color:#ff5470}
+.row{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;margin-bottom:8px;animation:vin .4s}
+.row input,textarea{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:10px;width:100%}
+.row input.bad{border-color:#ff5470}
+.row button{border:0;border-radius:12px;background:#ff547022;color:#ff5470;padding:0 14px;font-size:18px}
+textarea{height:90px;margin:8px 0;font-size:12px;direction:ltr}
+h2{font:400 26px Lalezar;margin:6px 0;color:var(--gold)}
+.sum{color:var(--mut);margin:0 0 8px}
+@media (max-width:560px){.row{grid-template-columns:1fr auto}.row input:nth-child(2){grid-column:1}.row button{grid-row:1/3;grid-column:2}.score{gap:8px}.team{padding:8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ph{color:var(--gold)}
+details.qr{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:14px}
+details.qr summary{cursor:pointer;font-weight:900}
+.qrs{display:flex;gap:24px;justify-content:center;margin:12px 0;text-align:center}
+.qrs>div>div{background:#fff;padding:8px;border-radius:12px;display:inline-block;min-height:166px;min-width:166px}
+#pv{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 40%,var(--c),var(--bg) 75%);z-index:20;padding:calc(20px + env(safe-area-inset-top,0px)) 20px 20px}
+#pv[hidden]{display:none}
+#pt{font:400 38px Lalezar;color:#fff}
+#pb{width:min(70vw,300px);aspect-ratio:1;border-radius:50%;border:8px solid #fff8;font:400 48px Lalezar;color:#fff;background:#0006;transition:.2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#pb.go{background:var(--c);animation:beat 1s infinite}
+#pb.go:active{transform:scale(.92)}
+#pb.ans{background:var(--gold);color:#2a2160}
+#pm{font-weight:900;font-size:20px;min-height:30px;color:#fff}
+</style>
+</head>
+<body>
+<header><h1>حروف العنة</h1>
+<nav><button class="on" data-v="g">اللعبة</button><button data-v="d">لوحة التحكم</button></nav></header>
+<main>
+<section class="view on" id="g">
+ <div class="score">
+  <div class="team" id="T1" style="--c:var(--t1)"><span class="dot">١</span><div style="flex:1"><input id="n1" value="الفريق البرتقالي" aria-label="اسم الفريق الأول"><small>أعلى ← أسفل · <b id="s1">0</b> خلايا · <b class="ph" id="c1">📱0</b></small></div></div>
+  <div class="team" id="T2" style="--c:var(--t2)"><span class="dot">٢</span><div style="flex:1"><input id="n2" value="الفريق الفيروزي" aria-label="اسم الفريق الثاني"><small>يمين ← يسار · <b id="s2">0</b> خلايا · <b class="ph" id="c2">📱0</b></small></div></div>
+ </div>
+ <div class="bar">
+  <label>مهلة الجرس <select id="sec"><option>10</option><option selected>15</option><option>20</option><option>30</option></select> ثانية</label>
+  <label>يبدأ <select id="first"><option value="1">الأول</option><option value="2">الثاني</option></select></label>
+  <button class="btn" id="ng">مباراة جديدة</button>
+ </div>
+ <p class="hint" id="hint"></p>
+ <svg class="board" id="bd" viewBox="0 0 690 440" role="group" aria-label="رقعة الحروف"></svg>
+ <details class="qr" id="qr"><summary>ربط الجوالات (الجوال هو الجرس)</summary><div class="qrs"><div><div id="q1"></div><p>الفريق ١</p></div><div><div id="q2"></div><p>الفريق ٢</p></div></div><p class="hint">رقم الغرفة: <b class="ph" id="rn"></b> · <span id="ps">…</span><br>يمسح اللاعبون الرمز أو يفتحون play.html ويكتبون الرقم. وإن لم تتوفر الجوالات فاستخدم أزرار الجرس أو المفتاحين 1 و2.</p></details>
+</section>
+<section class="view" id="d">
+ <h2>أسئلة اللعبة</h2><p class="sum" id="sum"></p>
+ <div class="chips" id="chips"></div>
+ <div id="rows"></div>
+ <button class="btn" id="add">+ إضافة سؤال</button>
+ <h2 style="margin-top:26px">نسخة احتياطية</h2>
+ <div class="bar" style="justify-content:flex-start"><button class="btn g" id="ex">تصدير</button><button class="btn g" id="im">استيراد</button><button class="btn no" id="rs">استعادة الأسئلة الأصلية</button></div>
+ <textarea id="bk" placeholder="هنا يظهر نص الأسئلة عند التصدير، ويمكنك لصق نص محفوظ ثم الضغط على استيراد"></textarea>
+</section>
+</main>
+<div class="md" id="md"><div class="card" id="cd">
+ <span class="ban" id="ban"></span>
+ <div class="qrow"><div class="big" id="bl"></div><div class="ring"><svg width="80" height="80"><circle cx="40" cy="40" r="34" stroke="var(--line)"/><circle id="rg" cx="40" cy="40" r="34" stroke-dasharray="214" stroke-dashoffset="0"/></svg><b id="tm"></b></div></div>
+ <div id="qt"></div><div id="ans"></div>
+ <div class="acts" id="bz"><button class="btn" id="b1"></button><button class="btn" id="b2"></button></div><div class="acts" id="jg" style="display:none"><button class="btn ok" id="good">✓ صحيحة</button><button class="btn no" id="bad">✗ خاطئة</button></div><div class="acts"><button class="btn g" id="rv">إظهار الإجابة</button></div>
+</div></div>
+<div class="md" id="wn"><div class="card" style="border-color:var(--gold)"><h2 style="font-size:46px" id="wt"></h2><p id="wp" style="font-size:20px;font-weight:900"></p><div class="acts"><button class="btn" id="again">مباراة جديدة</button><button class="btn g" id="seeb">عرض الرقعة</button></div></div></div>
+<div id="pv" hidden><div id="pt"></div><button id="pb" class="wait">…</button><div id="pm"></div></div>
+<canvas id="cf"></canvas><div class="toast" id="ts"></div>
+<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const DEF=`ا|ما عاصمة الإمارات العربية المتحدة؟|أبوظبي
+ا|ما أكبر قارات العالم مساحة؟|آسيا
+ب|ما عاصمة لبنان؟|بيروت
+ب|ما عاصمة العراق؟|بغداد
+ت|ما عاصمة تونس؟|تونس
+ت|ثمر النخيل المجفف الحلو؟|تمر
+ث|ما الذي يتساقط أبيض في الشتاء البارد؟|ثلج
+ث|زاحف طويل بلا أرجل منه السام؟|ثعبان
+ج|حيوان يُلقب بسفينة الصحراء؟|جمل
+ج|طعام يُصنع من الحليب المتخثر؟|جبن
+ح|مدينة سورية تشتهر بقلعتها؟|حلب
+ح|حيوان يُركب ويُسابق عليه؟|حصان
+خ|الذكر من الضأن؟|خروف
+خ|خضار أخضر طويل نضعه في السلطة؟|خيار
+د|ما عاصمة سوريا؟|دمشق
+د|حيوان بحري ذكي يقفز فوق الأمواج؟|دلفين
+ذ|حيوان بري يعوي في الليل؟|ذئب
+ذ|معدن أصفر ثمين؟|ذهب
+ر|فاكهة حمراء حباتها كالياقوت؟|رمان
+ر|ما تتكون منه الصحراء؟|رمل
+ز|حيوان مخطط بالأبيض والأسود؟|زيبرا
+ز|شجرة تُعصر ثمارها لإنتاج الزيت؟|زيتون
+س|حيوان بطيء يحمل بيته على ظهره؟|سلحفاة
+س|أداة قتال قديمة حادة؟|سيف
+ش|نجم يضيء نهارنا؟|شمس
+ش|مشروب ساخن يُحضّر من أوراق مجففة؟|شاي
+ص|طائر جارح يُضرب به المثل في الحدة؟|صقر
+ص|ما عاصمة اليمن؟|صنعاء
+ض|حيوان ينق في البرك؟|ضفدع
+ض|ما يُبدد الظلام؟|ضوء
+ط|طائر ذيله ريش ملون كالمروحة؟|طاووس
+ط|ما عاصمة إيران؟|طهران
+ظ|حيوان رشيق من فصيلة الغزلان؟|ظبي
+ظ|ما يلقيه جسمنا على الأرض في الشمس؟|ظل
+ع|ما عاصمة الأردن؟|عمّان
+ع|ثمرة تتحول بعد تجفيفها إلى زبيب؟|عنب
+غ|طائر أسود يُنذر بالتشاؤم؟|غراب
+غ|ما يحجب السماء ويحمل المطر؟|غيم
+ف|فاكهة حمراء صغيرة تُصنع منها المربى؟|فراولة
+ف|حيوان ضخم له خرطوم؟|فيل
+ق|يدور حول الأرض ويضيء ليلاً؟|قمر
+ق|حيوان يتسلق الأشجار ويقلدنا؟|قرد
+ك|حيوان وفي يحرس البيوت؟|كلب
+ك|ما نقرؤه ونجده في المكتبة؟|كتاب
+ل|مشروب أبيض يُصنع من حليب رائب؟|لبن
+ل|جوهرة تخرج من المحار؟|لؤلؤ
+م|فاكهة صفراء منحنية؟|موز
+م|ما نشربه ونسبح فيه؟|ماء
+ن|شجرة تحمل التمر؟|نخلة
+ن|حشرة تصنع العسل؟|نحلة
+ه|شكل القمر في أول الشهر؟|هلال
+ه|بناء مثلث ضخم في الجيزة؟|هرم
+و|زهرة حمراء ترمز للحب؟|وردة
+و|ما يكتب عليه الطالب؟|ورقة
+ي|زهرة بيضاء ذات عطر فواح؟|ياسمين
+ي|عضو نمسك به الأشياء؟|يد`;
+const DEF2=`ا|ما اسم أعلى قمة جبلية في العالم؟|إفرست
+ا|من هو أول الخلفاء الراشدين؟|أبو بكر الصديق
+ب|ما عاصمة الأرجنتين؟|بوينس آيرس
+ب|طائر لا يطير يعيش في القطب الجنوبي؟|بطريق
+ت|أداة ترى بها النجوم والكواكب البعيدة؟|تلسكوب
+ت|زاحف ضخم أسنانه حادة يسكن النيل؟|تمساح
+ث|مصباح كبير معلق في سقف القاعات؟|ثريا
+ث|حيوان يُضرب به المثل في الدهاء والمكر؟|ثعلب
+ج|مدينة سعودية على ساحل البحر الأحمر؟|جدة
+ج|القائد المغولي مؤسس الإمبراطورية المغولية؟|جنكيز خان
+ح|ملك بابل صاحب أقدم شرائع مكتوبة؟|حمورابي
+ح|أكبر حيوان عاش على وجه الأرض؟|حوت أزرق
+خ|القائد الملقب بسيف الله المسلول؟|خالد بن الوليد
+خ|الثديي الوحيد القادر على الطيران؟|خفاش
+د|عملة دولة الكويت؟|دينار
+د|حيوان قطبي أبيض ينام في الشتاء؟|دب
+ذ|أصغر وحدة تركيبية لعنصر المادة؟|ذرة
+ذ|حشرة تحوم حول الطعام وتنقل الأمراض؟|ذبابة
+ر|الشهر التاسع في التقويم الهجري؟|رمضان
+ر|الطائر الأسطوري الضخم في حكايات السندباد؟|الرخ
+ز|أطول حيوان في العالم؟|زرافة
+ز|حجر كريم أخضر اللون؟|زمرد
+س|أقدم حضارة قامت في جنوب العراق؟|سومر
+س|قارض صغير يخزن البندق؟|سنجاب
+ش|كاتب مسرحية روميو وجولييت؟|شكسبير
+ش|ماء يتدفق من منحدر عالٍ كنياغرا؟|شلال
+ص|القائد الذي حرر القدس من الصليبيين؟|صلاح الدين
+ص|نبات شوكي يتحمل الجفاف؟|صبار
+ض|حيوان مفترس يشتهر بصوت يشبه الضحك؟|ضبع
+ض|الحرف الذي تُلقّب به اللغة العربية؟|ضاد
+ط|مدينة مغربية يلتقي عندها المحيط والمتوسط؟|طنجة
+ط|الملقب بعميد الأدب العربي؟|طه حسين
+ظ|مدينة سعودية فيها مقر أرامكو؟|الظهران
+ظ|ما نضع فيه الرسالة قبل إرسالها؟|ظرف
+ع|الخليفة الملقب بالفاروق؟|عمر بن الخطاب
+ع|الطائر الخرافي الذي ينبعث من الرماد؟|عنقاء
+غ|اسم من أسماء الأسد يدل على ضخامته وغلظ جثته؟|غضنفر
+غ|مركبة تسير تحت سطح البحر؟|غواصة
+ف|أسرع حيوان بري؟|فهد
+ف|لقب ملوك مصر القديمة؟|فرعون
+ق|عاصمة الخلافة الأموية في الأندلس؟|قرطبة
+ق|حيوان جسمه مغطى بالأشواك؟|قنفذ
+ك|حيوان أسترالي يأكل ورق الأوكالبتوس؟|كوالا
+ك|البيت الحرام الذي يقصده الحجاج؟|الكعبة
+ل|عاصمة بريطانيا؟|لندن
+ل|رسام لوحة الموناليزا؟|ليوناردو دافنشي
+م|الكوكب الأحمر؟|المريخ
+م|أم القرى؟|مكة
+ن|القائد الفرنسي الذي هُزم في واترلو؟|نابليون
+ن|أكبر طائر في العالم لا يطير؟|نعامة
+ه|بلد طواحين الهواء وزهور التوليب؟|هولندا
+ه|الخليفة العباسي في حكايات ألف ليلة؟|هارون الرشيد
+و|عاصمة الولايات المتحدة؟|واشنطن
+و|حيوان ضخم له قرن على أنفه؟|وحيد القرن
+ي|حجر كريم أحمر ثمين؟|ياقوت
+ي|النبي الذي ألقاه إخوته في الجب؟|يوسف`;
+const AR=[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'],$=s=>document.querySelector(s),N=[[0,-1],[0,1],[-1,0],[-1,1],[1,-1],[1,0]];
+const parse=t=>{const o={};t.trim().split('\n').forEach(l=>{const[c,q,a]=l.split('|');(o[c]=o[c]||[]).push({q,a})});return o};
+let Q;try{const s=localStorage.getItem('hq');Q=s?JSON.parse(s):null}catch(e){}
+if(!Q||typeof Q!=='object')Q=parse(DEF);
+try{if(localStorage.getItem('hqv')!='2'){const n=parse(DEF2);for(const l in n){Q[l]=Q[l]||[];Q[l].push(...n[l].filter(x=>!Q[l].some(y=>y.q==x.q)))}localStorage.setItem('hq',JSON.stringify(Q));localStorage.setItem('hqv','2')}}catch(e){}
+let G,cur,tmr,D='ا',sv;
+const save=()=>{try{localStorage.setItem('hq',JSON.stringify(Q));toast('تم الحفظ ✓')}catch(e){toast('تعذر الحفظ في هذا المتصفح')}};
+let tt;const toast=m=>{const t=$('#ts');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)};
+const nm=t=>$('#n'+t).value.trim()||'الفريق '+t;
+const norm=s=>(s||'').trim().replace(/[\u064B-\u0652ـ]/g,'').replace(/[أإآ]/g,'ا').replace(/^ال(?=.{2})/,'');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.view').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.v).classList.add('on');if(b.dataset.v=='d')dash()});
+/* ---- board ---- */
+const S=50,W=Math.sqrt(3)*S,OX=70,OY=60,P=(r,c)=>[OX+W*(c+r/2),OY+1.5*S*r];
+const HP=[0,1,2,3,4,5].map(k=>{const a=(60*k-30)*Math.PI/180;return(S*Math.cos(a)).toFixed(1)+','+(S*Math.sin(a)).toFixed(1)}).join(' ');
+function newGame(){
+ const ok=AR.filter(l=>Q[l]&&Q[l].length),pool=[...ok].sort(()=>Math.random()-.5);
+ G={cells:pool.slice(0,25).map(l=>({l,o:0})),turn:+$('#first').value,over:false,used:{}};
+ const[a,b]=[P(0,0),P(0,4)],[c,d]=[P(4,0),P(4,4)],ln=(x1,y1,x2,y2,col)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="9" stroke-linecap="round"/>`;
+ let h=ln(a[0]-W/2,OY-S-10,b[0]+W/2,OY-S-10,'var(--t1)')+ln(c[0]-W/2,c[1]+S+10,d[0]+W/2,d[1]+S+10,'var(--t1)')+ln(a[0]-W/2-12,a[1],c[0]-W/2-12,c[1]+S,'var(--t2)')+ln(b[0]+W/2+12,b[1]-S,d[0]+W/2+12,d[1],'var(--t2)');
+ G.cells.forEach((c,i)=>{const[x,y]=P(i/5|0,i%5);h+=`<g class="cell" data-i="${i}" transform="translate(${x},${y})" tabindex="0" role="button" aria-label="حرف ${c.l}"><g class="in" style="--d:${i*40}ms"><polygon class="hx" points="${HP}"/><text class="lt" y="15" text-anchor="middle">${c.l}</text></g></g>`});
+ $('#bd').innerHTML=h;ui();
+}
+$('#bd').addEventListener('click',e=>{const g=e.target.closest('.cell');if(g)ask(+g.dataset.i)});
+$('#bd').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){const g=e.target.closest('.cell');if(g){e.preventDefault();ask(+g.dataset.i)}}});
+function ui(){
+ [1,2].forEach(t=>{$('#T'+t).classList.toggle('on',!G.over&&G.turn==t);$('#s'+t).textContent=G.cells.filter(c=>c.o==t).length});
+ $('#hint').textContent=G.over?'انتهت المباراة':'الدور على '+nm(G.turn)+': اختر حرفاً من الرقعة';
+}
+/* ---- question ---- */
+function ask(i){
+ if(G.over||cur||G.cells[i].o)return;
+ const l=G.cells[i].l,list=Q[l]||[];
+ if(!list.length)return toast('لا توجد أسئلة لهذا الحرف');
+ const u=G.used[l]=G.used[l]||[];let av=list.map((_,k)=>k).filter(k=>!u.includes(k));
+ if(!av.length){u.length=0;av=list.map((_,k)=>k)}
+ const k=av[Math.random()*av.length|0];u.push(k);
+ cur={i,it:list[k],al:[1,2],att:0,ph:'open'};
+ $('#bl').textContent=l;$('#qt').textContent=cur.it.q||'(سؤال فارغ)';$('#ans').textContent=cur.it.a||'—';
+ $('#md').classList.add('show');opn();
+}
+function opn(){
+ cur.ph='open';cur.att=0;
+ $('#ban').textContent=cur.al.length>1?'🔔 اضغطوا الجرس!':'🔔 الفرصة لـ '+nm(cur.al[0]);
+ $('#cd').style.setProperty('--c','var(--gold)');
+ $('#ans').classList.remove('rv');$('#rv').style.display='';$('#bz').style.display='';$('#jg').style.display='none';
+ [1,2].forEach(t=>{const b=$('#b'+t);b.style.display=cur.al.includes(t)?'':'none';b.textContent='🔔 '+nm(t);b.style.background='var(--t'+t+')';b.style.color='#fff'});
+ timer(+$('#sec').value,fin0);pub();
+}
+function timer(tot,done){
+ clearInterval(tmr);let t=tot;
+ const draw=()=>{$('#tm').textContent=Math.ceil(t);$('#rg').style.strokeDashoffset=214*(1-t/tot);$('#rg').style.stroke=t<=Math.min(3,tot/2)?'#ff5470':'var(--gold)'};draw();
+ tmr=setInterval(()=>{t-=.1;draw();if(t<=0){clearInterval(tmr);done()}},100);
+}
+function buzz(t){
+ if(!cur||cur.ph!='open'||!cur.al.includes(t))return;
+ cur.att=t;cur.ph='ans';
+ $('#ban').textContent='⏱ '+nm(t)+' يجيب الآن: ٣ ثوانٍ فقط';$('#cd').style.setProperty('--c','var(--t'+t+')');
+ $('#bz').style.display='none';$('#jg').style.display='';
+ timer(3,()=>fin(false,1));pub();
+}
+function fin0(){if(!cur)return;const a=cur.it.a;$('#md').classList.remove('show');cur=null;G.turn=3-G.turn;ui();pub();toast('لم يُجب أحد، الإجابة: '+a)}
+function reveal(){$('#ans').classList.add('rv');$('#rv').style.display='none'}
+$('#rv').onclick=reveal;$('#b1').onclick=()=>buzz(1);$('#b2').onclick=()=>buzz(2);
+$('#good').onclick=()=>fin(true);$('#bad').onclick=()=>fin(false);
+document.addEventListener('keydown',e=>{if((e.key=='1'||e.key=='2')&&e.target.tagName!='INPUT')buzz(+e.key)});
+function fin(ok,to){
+ if(!cur||cur.ph!='ans')return;clearInterval(tmr);const t=cur.att;
+ if(!ok){cur.al=cur.al.filter(x=>x!=t);if(cur.al.length){toast(to?'انتهت الثواني الثلاث! الفرصة للفريق الآخر':'خطأ! الفرصة للفريق الآخر');return opn()}return fin0()}
+ const c=G.cells[cur.i],el=document.querySelector(`[data-i="${cur.i}"]`);
+ $('#md').classList.remove('show');c.o=t;el.classList.add('o'+t,'pop');setTimeout(()=>el.classList.remove('pop'),800);
+ cur=null;G.turn=t;const w=win(t);ui();pub();if(w)end(t,w);
+}
+/* ---- phones (Ably) ---- */
+const ROOM=(()=>{const n=()=>String(1000+Math.random()*9000|0);try{let r=localStorage.getItem('hr');if(!/^\d{4}$/.test(r||'')){r=n();localStorage.setItem('hr',r)}return r}catch(e){return n()}})();
+let CH=null,seq=0;
+const PURL=t=>new URL('play.html?room='+ROOM+'&team='+t,location.href).href;
+$('#rn').textContent=ROOM;
+function pub(){if(!CH)return;const d=cur?{s:cur.ph,al:cur.al,t:cur.att}:{s:'idle'};CH.publish('st',{...d,n:[nm(1),nm(2)],q:++seq}).catch(()=>{})}
+$('#qr').ontoggle=()=>{if(!$('#qr').open||$('#q1').children.length)return;[1,2].forEach(t=>{try{new QRCode($('#q'+t),{text:PURL(t),width:150,height:150})}catch(e){$('#q'+t).textContent=PURL(t)}})};
+(function(){
+ if(!window.Ably||!window.CFG||!CFG.ABLY_KEY||CFG.ABLY_KEY.includes('ضع')){$('#ps').textContent='الجرس غير مفعّل: ضع مفتاح Ably في ملف config.js';return}
+ const A=new Ably.Realtime({key:CFG.ABLY_KEY,clientId:'host'});
+ CH=A.channels.get('hq-'+ROOM);
+ CH.subscribe('buzz',m=>{const t=m.data&&m.data.t;if(t==1||t==2)buzz(t)});
+ const cnt=()=>CH.presence.get().then(l=>{[1,2].forEach(t=>{$('#c'+t).textContent='📱'+l.filter(x=>x.data&&x.data.t==t).length})}).catch(()=>{});
+ CH.presence.subscribe(()=>{cnt();pub()});
+ A.connection.on('connected',()=>{$('#ps').textContent='متصل ✓';cnt();pub()});
+ A.connection.on('failed',()=>{$('#ps').textContent='فشل الاتصال، تحقق من المفتاح'});
+ setInterval(pub,1500);
+})();
+function win(t){
+ const id=(r,c)=>r*5+c,st=[];for(let k=0;k<5;k++){const i=t==1?id(0,k):id(k,0);if(G.cells[i].o==t)st.push(i)}
+ const par={};st.forEach(i=>par[i]=-1);const q=[...st];
+ while(q.length){const i=q.shift(),r=i/5|0,c=i%5;
+  if(t==1?r==4:c==4){const p=[];for(let x=i;x!=-1;x=par[x])p.push(x);return p}
+  for(const[dr,dc]of N){const R=r+dr,C=c+dc;if(R<0||C<0||R>4||C>4)continue;const j=id(R,C);if(G.cells[j].o==t&&!(j in par)){par[j]=i;q.push(j)}}}
+ return null}
+function end(t,p){
+ G.over=true;ui();
+ document.querySelectorAll('.cell').forEach(e=>e.classList.add(p.includes(+e.dataset.i)?'win':'dim'));
+ $('#wt').textContent='🏆 '+nm(t);$('#wp').textContent='ربط ضلعيه وفاز بالمباراة!';
+ setTimeout(()=>{$('#wn').classList.add('show');confetti()},900);
+}
+$('#again').onclick=()=>{$('#wn').classList.remove('show');newGame()};
+$('#seeb').onclick=()=>$('#wn').classList.remove('show');
+$('#ng').onclick=()=>{clearInterval(tmr);cur=null;pub();$('#md').classList.remove('show');newGame()};
+function confetti(){const c=$('#cf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+ const p=Array.from({length:150},()=>({x:Math.random()*c.width,y:-Math.random()*c.height*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:6+Math.random()*7,r:Math.random()*6,k:['#ffc83d','#ff7a1a','#12c9b5','#fff'][Math.random()*4|0]}));let f=0;
+ (function d(){x.clearRect(0,0,c.width,c.height);p.forEach(a=>{a.x+=a.vx;a.y+=a.vy;a.r+=.12;x.save();x.translate(a.x,a.y);x.rotate(a.r);x.fillStyle=a.k;x.fillRect(-a.s/2,-a.s/2,a.s,a.s*.6);x.restore()});if(++f<280)requestAnimationFrame(d);else x.clearRect(0,0,c.width,c.height)})()}
+/* ---- dashboard ---- */
+function dash(){
+ const tot=AR.reduce((s,l)=>s+(Q[l]||[]).length,0);$('#sum').textContent=`المجموع: ${tot} سؤالاً. الحروف المعلّمة بإطار أحمر لا أسئلة لها ولن تظهر في الرقعة.`;
+ $('#chips').innerHTML=AR.map(l=>{const n=(Q[l]||[]).length;return`<button class="chip${l==D?' on':''}${n?'':' z'}" data-l="${l}">${l}<i>${n}</i></button>`}).join('');
+ const L=Q[D]||[];
+ $('#rows').innerHTML=L.map((it,k)=>`<div class="row" data-k="${k}"><input data-f="q" value="${esc(it.q)}" placeholder="السؤال"><input data-f="a" class="${norm(it.a)[0]==D?'':'bad'}" value="${esc(it.a)}" placeholder="الجواب (يبدأ بحرف ${D})"><button aria-label="حذف">🗑</button></div>`).join('')||'<p class="sum">لا توجد أسئلة لهذا الحرف بعد.</p>';
+}
+const esc=s=>(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(b){D=b.dataset.l;dash()}};
+$('#rows').addEventListener('input',e=>{const r=e.target.closest('.row');if(!r)return;Q[D][r.dataset.k][e.target.dataset.f]=e.target.value;
+ if(e.target.dataset.f=='a')e.target.classList.toggle('bad',norm(e.target.value)[0]!=D);clearTimeout(sv);sv=setTimeout(()=>{save();dash2()},500)});
+const dash2=()=>{const n=document.querySelectorAll('.chip');AR.forEach((l,i)=>{n[i].querySelector('i').textContent=(Q[l]||[]).length})};
+$('#rows').addEventListener('click',e=>{if(e.target.closest('button')){const r=e.target.closest('.row');Q[D].splice(+r.dataset.k,1);save();dash()}});
+$('#add').onclick=()=>{(Q[D]=Q[D]||[]).push({q:'',a:''});dash();const r=document.querySelectorAll('.row input');r[r.length-2].focus()};
+$('#ex').onclick=()=>{$('#bk').value=JSON.stringify(Q)};
+$('#im').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||typeof o!='object'||Object.values(o).some(v=>!Array.isArray(v)))throw 0;Q=o;save();dash()}catch(e){toast('النص غير صالح للاستيراد')}};
+let rc=0;$('#rs').onclick=function(){if(!rc){rc=1;this.textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{rc=0;this.textContent='استعادة الأسئلة الأصلية'},3000)}else{rc=0;Q=parse(DEF+'\n'+DEF2);save();dash();this.textContent='استعادة الأسئلة الأصلية'}};
+newGame();
+</script>
+</body>
+</html>
