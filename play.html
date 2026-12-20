@@ -8,51 +8,58 @@
 <style>
 :root{--bg:#14123a;--t1:#ff7a1a;--t2:#12c9b5;--gold:#ffc83d;--c:#6a62a8}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:#fff;background:radial-gradient(circle at 50% 40%,var(--c),var(--bg) 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));text-align:center;transition:background .4s}
+body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:#fff;background:radial-gradient(circle at 50% 45%,var(--c),var(--bg) 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));text-align:center;user-select:none;-webkit-user-select:none}
 h1{font:400 40px Lalezar,Cairo;margin:0;color:var(--gold)}
 input,button{font:inherit}
+#cx{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-start:14px;font-weight:900;font-size:14px;padding:4px 12px;border-radius:20px;background:#0005}
+#cx.ok{color:#2fcf7c}#cx.no{color:#ff5470}
 #rm{width:180px;text-align:center;font-size:34px;font-weight:900;border-radius:16px;border:3px solid #fff8;background:#0004;color:#fff;padding:8px}
-.tb{display:flex;gap:12px}
-.tb button{border:0;border-radius:16px;padding:14px 22px;font-weight:900;font-size:20px;color:#fff;cursor:pointer}
-#pb{width:min(70vw,300px);aspect-ratio:1;border-radius:50%;border:8px solid #fff8;font:400 48px Lalezar;color:#fff;background:#0006;transition:.2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tb{display:flex;gap:12px}.tb button{border:0;border-radius:16px;padding:14px 22px;font-weight:900;font-size:20px;color:#fff}
+#pb{width:min(72vw,320px);aspect-ratio:1;border-radius:50%;border:8px solid #fff8;font:400 54px Lalezar,Cairo;color:#fff;background:#0006;transition:background .2s,transform .1s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #pb.go{background:var(--c);animation:beat 1s infinite}
-#pb.go:active{transform:scale(.92)}
-#pb.ans{background:var(--gold);color:#2a2160}
-@keyframes beat{50%{box-shadow:0 14px 40px -4px #fff8}}
-#pm{font-weight:900;font-size:20px;min-height:30px}
+#pb.go:active{transform:scale(.9)}
+#pb.ans{background:var(--gold);color:#2a2160;animation:beat .6s infinite}
+@keyframes beat{50%{box-shadow:0 0 0 22px #fff3,0 0 60px 10px #fff5}}
+#pm{font-weight:900;font-size:22px;min-height:30px}#pc{font:400 54px Lalezar;min-height:64px;color:var(--gold)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="cx" class="no">غير متصل</div>
 <div id="jn"><h1>حروف العنة</h1><p>اكتب رقم الغرفة واختر فريقك</p><input id="rm" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="رقم الغرفة"><div class="tb" style="margin-top:16px"><button style="background:var(--t1)" data-t="1">الفريق ١</button><button style="background:var(--t2)" data-t="2">الفريق ٢</button></div></div>
-<div id="pv" hidden><h1 id="pt"></h1><button id="pb" class="wait">…</button><div id="pm"></div></div>
-<script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
-<script src="config.js"></script>
+<div id="pv" hidden><h1 id="pt"></h1><button id="pb" class="wait">…</button><div id="pc"></div><div id="pm"></div></div>
+<script src="net.js"></script>
 <script>
-const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search);
-function go(room,t){
- $('#jn').hidden=true;$('#pv').hidden=false;document.body.style.setProperty('--c','var(--t'+t+')');
- const b=$('#pb'),m=$('#pm');$('#pt').textContent='الفريق '+t;
- const set=(x,c,y)=>{b.textContent=x;b.className=c;m.textContent=y||''};
- set('…','wait','جارٍ الاتصال…');
- if(!window.AblyPubSub||!window.CFG||CFG.ABLY_KEY.includes('ضع')){m.textContent='الجرس غير مفعّل: المفتاح غير مضبوط';return}
+const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);
+function go(room,me){
+ $('#jn').hidden=true;$('#pv').hidden=false;document.body.style.setProperty('--c','var(--t'+me+')');
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
- const pid=(()=>{const n=()=>'p'+Math.random().toString(36).slice(2,9);try{let x=localStorage.getItem('pid');if(!x){x=n();localStorage.setItem('pid',x)}return x}catch(e){return n()}})();const A=AblyPubSub.createClient({key:CFG.ABLY_KEY,clientId:pid}),CH=A.channels.get('hq-'+room);
- let last={s:'idle'},sig='',ct;const dg=e=>{const r=(e&&e.reason)||e||{};m.style.direction='ltr';m.textContent='Error '+(r.code||'')+': '+(r.message||r)};
- const draw=()=>{const d=last;if(d.n)$('#pt').textContent=d.n[t-1];clearInterval(ct);
-  if(d.s=='open'&&d.al.includes(t))set('اضغط!','go','سارع قبل الفريق الآخر');
-  else if(d.s=='open')set('انتظر','wait','الفرصة الآن للفريق الآخر');
-  else if(d.s=='ans'&&d.t==t){let n=d.d||3;const L=()=>n>0?'لديك '+n+' ثوانٍ':'انتهى الوقت';set('جاوب!','ans',L());ct=setInterval(()=>{n--;m.textContent=L();if(n<=0)clearInterval(ct)},1000)}
-  else if(d.s=='ans')set(d.d==10?'انتظر':'سبقك!','wait',d.d==10?'الفرصة الآن للفريق الآخر':'الفريق الآخر يجيب');
-  else set('انتظر','wait','اختاروا حرفاً من الشاشة')};
- A.connection.on('connected',()=>{CH.presence.enter({t}).catch(dg);if(sig===''){set('انتظر','wait','متصل بالغرفة '+room+'، بانتظار المقدّم…');setTimeout(()=>{if(sig==='')m.textContent='متصل بالغرفة '+room+' لكن شاشة المقدّم لا تردّ. تأكد أنها مفتوحة وتظهر «متصل ✓» وبنفس الرقم'},6000)}});
- ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,x=>{const r=x&&x.reason;m.style.direction='ltr';m.textContent=r?('Error '+r.code+': '+r.message):('Connection: '+k)}));
- CH.subscribe('st',x=>{const d=x.data;if(!d||!d.s)return;last=d;const g=JSON.stringify([d.s,d.al,d.t,d.d]);if(g!=sig){sig=g;draw()}});
- CH.on('failed',dg);CH.on('suspended',dg);
- b.onpointerdown=()=>{if(b.className!='go')return;navigator.vibrate&&navigator.vibrate(80);set('تم ✓','wait','');sig='';CH.publish('buzz',{t}).catch(()=>{})};
+ let S=null,on=false,sent=false,net;
+ const b=$('#pb'),set=(x,c,y)=>{b.textContent=x;b.className=c;$('#pm').textContent=y||''};
+ set('…','wait','جارٍ الاتصال…');
+ function draw(){
+  if(!S)return;const R=S.R;let lab='انتظر',cls='wait',msg='بانتظار اختيار الحرف',en=false;
+  $('#pt').textContent=S.names[me-1];
+  if(S.over)msg='انتهت المباراة';
+  else if(R){
+   if(R.ph=='read'||R.ph=='free'){lab='اضغط!';cls='go';msg='الجرس مفتوح';en=true}
+   else if(R.ph=='ans1'||R.ph=='ansf'){if(R.att==me){lab='جاوب!';cls='ans';msg=R.late?'انتهى الوقت':'أجب الآن'}else{lab='سبقك!';msg=S.names[R.att-1]+' يجيب'}}
+   else if(R.ph=='read2'){msg=R.first==me?'الفريق الآخر يستمع للسؤال':'استعد، المقدّم يكمل القراءة'}
+   else if(R.ph=='p2'){if(R.p2==me){if(R.buzzed){lab='جاوب!';cls='ans';msg='أجب الآن'}else{lab='اضغط!';cls='go';msg='فرصتك الآن';en=true}}else msg='الفرصة للفريق الآخر'}
+  }
+  on=en;if(sent&&!en)sent=false;
+  if(sent){lab='تم ✓';cls='wait'}
+  set(lab,cls,msg)}
+ net=Net('t'+me,room,m=>{
+  if(m.type=='open'){$('#cx').textContent='متصل ✓';$('#cx').className='ok'}
+  else if(m.type=='close'){$('#cx').textContent='غير متصل';$('#cx').className='no'}
+  else if(m.type=='err')$('#pm').textContent=m.msg;
+  else if(m.type=='state'){S=m;sent=false;draw()}});
+ b.onpointerdown=()=>{if(!on||sent)return;sent=true;navigator.vibrate&&navigator.vibrate(60);net.send({type:'buzz'});draw()};
+ (function tick(){requestAnimationFrame(tick);const R=S&&S.R;if(R&&R.endsAt&&(R.att==me||R.p2==me)&&R.ph!='read2'){const r=Math.max(0,Math.ceil((R.endsAt-net.now())/1000));$('#pc').textContent=r}else $('#pc').textContent=''})();
 }
-const r=Q.get('room'),t=+Q.get('team');
+const r=P.get('room'),t=+P.get('team');
 if(/^\d{4}$/.test(r||'')&&(t==1||t==2))go(r,t);
 else document.querySelectorAll('.tb button').forEach(x=>x.onclick=()=>{const v=$('#rm').value.trim();if(/^\d{4}$/.test(v))go(v,+x.dataset.t);else $('#rm').focus()});
 </script>
