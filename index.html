@@ -103,6 +103,9 @@ details.qr summary{cursor:pointer;font-weight:900}
 #pb.go:active{transform:scale(.92)}
 #pb.ans{background:var(--gold);color:#2a2160}
 #pm{font-weight:900;font-size:20px;min-height:30px;color:#fff}
+.cam{border:0;border-radius:50%;width:48px;height:48px;flex:none;font-size:22px;background:var(--c);box-shadow:0 3px 0 #0005;transition:transform .2s}
+.cam:hover{transform:scale(1.12) rotate(-8deg)}.cam:active{transform:scale(.92)}
+.qbig{background:#fff;padding:14px;border-radius:20px;display:inline-block;margin:10px 0;line-height:0}
 </style>
 </head>
 <body>
@@ -111,8 +114,8 @@ details.qr summary{cursor:pointer;font-weight:900}
 <main>
 <section class="view on" id="g">
  <div class="score">
-  <div class="team" id="T1" style="--c:var(--t1)"><span class="dot">١</span><div style="flex:1"><input id="n1" value="الفريق البرتقالي" aria-label="اسم الفريق الأول"><small>أعلى ← أسفل · <b id="s1">0</b> خلايا · <b class="ph" id="c1">📱0</b></small></div></div>
-  <div class="team" id="T2" style="--c:var(--t2)"><span class="dot">٢</span><div style="flex:1"><input id="n2" value="الفريق الفيروزي" aria-label="اسم الفريق الثاني"><small>يمين ← يسار · <b id="s2">0</b> خلايا · <b class="ph" id="c2">📱0</b></small></div></div>
+  <div class="team" id="T1" style="--c:var(--t1)"><span class="dot">١</span><div style="flex:1"><input id="n1" value="الفريق البرتقالي" aria-label="اسم الفريق الأول"><small>أعلى ← أسفل · <b id="s1">0</b> خلايا · <b class="ph" id="c1">📱0</b></small></div><button class="cam" data-t="1" aria-label="ربط جوالات الفريق 1">📷</button></div>
+  <div class="team" id="T2" style="--c:var(--t2)"><span class="dot">٢</span><div style="flex:1"><input id="n2" value="الفريق الفيروزي" aria-label="اسم الفريق الثاني"><small>يمين ← يسار · <b id="s2">0</b> خلايا · <b class="ph" id="c2">📱0</b></small></div><button class="cam" data-t="2" aria-label="ربط جوالات الفريق 2">📷</button></div>
  </div>
  <div class="bar">
   <label>مهلة الجرس <select id="sec"><option>10</option><option selected>15</option><option>20</option><option>30</option></select> ثانية</label>
@@ -121,7 +124,7 @@ details.qr summary{cursor:pointer;font-weight:900}
  </div>
  <p class="hint" id="hint"></p>
  <svg class="board" id="bd" viewBox="0 0 690 440" role="group" aria-label="رقعة الحروف"></svg>
- <details class="qr" id="qr"><summary>ربط الجوالات (الجوال هو الجرس)</summary><div class="qrs"><div><div id="q1"></div><p>الفريق ١</p></div><div><div id="q2"></div><p>الفريق ٢</p></div></div><p class="hint">رقم الغرفة: <b class="ph" id="rn"></b> · <span id="ps">…</span><br>يمسح اللاعبون الرمز أو يفتحون play.html ويكتبون الرقم. وإن لم تتوفر الجوالات فاستخدم أزرار الجرس أو المفتاحين 1 و2.</p></details>
+ <p class="hint">رقم الغرفة: <b class="ph" id="rn"></b> · <span id="ps">…</span><br>اضغط 📷 بجانب كل فريق ليظهر رمز QR كبير يصوّره اللاعبون من بعيد</p>
 </section>
 <section class="view" id="d">
  <h2>أسئلة اللعبة</h2><p class="sum" id="sum"></p>
@@ -139,6 +142,7 @@ details.qr summary{cursor:pointer;font-weight:900}
  <div id="qt"></div><div id="ans"></div>
  <div class="acts" id="bz"><button class="btn" id="b1"></button><button class="btn" id="b2"></button></div><div class="acts" id="jg" style="display:none"><button class="btn ok" id="good">✓ صحيحة</button><button class="btn no" id="bad">✗ خاطئة</button></div><div class="acts"><button class="btn g" id="rv">إظهار الإجابة</button></div>
 </div></div>
+<div class="md" id="qm"><div class="card" id="qc"><h2 id="qh"></h2><div class="qbig" id="qbig"></div><p style="font-weight:900;font-size:20px;margin:6px 0">رقم الغرفة: <b class="ph" id="qrn"></b></p><p class="hint">صوّر الرمز بالجوال · جوالات متصلة: <b class="ph" id="qn">0</b></p><button class="btn" id="qx">إغلاق</button></div></div>
 <div class="md" id="wn"><div class="card" style="border-color:var(--gold)"><h2 style="font-size:46px" id="wt"></h2><p id="wp" style="font-size:20px;font-weight:900"></p><div class="acts"><button class="btn" id="again">مباراة جديدة</button><button class="btn g" id="seeb">عرض الرقعة</button></div></div></div>
 <div id="pv" hidden><div id="pt"></div><button id="pb" class="wait">…</button><div id="pm"></div></div>
 <canvas id="cf"></canvas><div class="toast" id="ts"></div>
@@ -336,17 +340,25 @@ function fin(ok,to){
 }
 /* ---- phones (Ably) ---- */
 const ROOM=(()=>{const n=()=>String(1000+Math.random()*9000|0);try{let r=localStorage.getItem('hr');if(!/^\d{4}$/.test(r||'')){r=n();localStorage.setItem('hr',r)}return r}catch(e){return n()}})();
-let CH=null,seq=0;
+let CH=null,seq=0,cnt=()=>{};
 const PURL=t=>new URL('play.html?room='+ROOM+'&team='+t,location.href).href;
 $('#rn').textContent=ROOM;
+let QT=0;
+function showQR(t){
+ QT=t;const q=$('#qbig');q.innerHTML='';const sz=Math.max(180,Math.min(innerWidth*.72,innerHeight*.45,420))|0;
+ try{new QRCode(q,{text:PURL(t),width:sz,height:sz})}catch(e){q.textContent=PURL(t)}
+ $('#qh').textContent='ربط جوالات '+nm(t);$('#qc').style.setProperty('--c','var(--t'+t+')');$('#qrn').textContent=ROOM;$('#qn').textContent='0';$('#qm').classList.add('show');if(CH)cnt();
+}
+document.querySelectorAll('.cam').forEach(b=>b.onclick=()=>showQR(+b.dataset.t));
+$('#qx').onclick=()=>$('#qm').classList.remove('show');
+$('#qm').onclick=e=>{if(e.target.id=='qm')$('#qm').classList.remove('show')};
 function pub(){if(!CH)return;const d=cur?{s:cur.ph,al:cur.al,t:cur.att,d:cur.d}:{s:'idle'};CH.publish('st',{...d,n:[nm(1),nm(2)],q:++seq}).catch(()=>{})}
-$('#qr').ontoggle=()=>{if(!$('#qr').open||$('#q1').children.length)return;[1,2].forEach(t=>{try{new QRCode($('#q'+t),{text:PURL(t),width:150,height:150})}catch(e){$('#q'+t).textContent=PURL(t)}})};
 (function(){
  if(!window.AblyPubSub||!window.CFG||!CFG.ABLY_KEY||CFG.ABLY_KEY.includes('ضع')){$('#ps').textContent='الجرس غير مفعّل: ضع مفتاح Ably في ملف config.js';return}
  const A=AblyPubSub.createClient({key:CFG.ABLY_KEY,clientId:'host'});
  CH=A.channels.get('hq-'+ROOM);
  CH.subscribe('buzz',m=>{const t=m.data&&m.data.t;if(t==1||t==2)buzz(t)});
- const cnt=()=>CH.presence.get().then(l=>{[1,2].forEach(t=>{$('#c'+t).textContent='📱'+l.filter(x=>x.data&&x.data.t==t).length})}).catch(()=>{});
+ cnt=()=>CH.presence.get().then(l=>{[1,2].forEach(t=>{$('#c'+t).textContent='📱'+l.filter(x=>x.data&&x.data.t==t).length});$('#qn').textContent=l.filter(x=>x.data&&x.data.t==QT).length}).catch(()=>{});
  CH.presence.subscribe(()=>{cnt();pub()});
  A.connection.on('connected',()=>{$('#ps').textContent='متصل ✓';cnt();pub()});
  ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,x=>{const r=x&&x.reason;$('#ps').style.direction='ltr';$('#ps').textContent=r?('Error '+r.code+': '+r.message):('Connection: '+k)}));

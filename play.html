@@ -46,7 +46,7 @@ function go(room,t){
   else if(d.s=='ans'&&d.t==t){let n=d.d||3;const L=()=>n>0?'لديك '+n+' ثوانٍ':'انتهى الوقت';set('جاوب!','ans',L());ct=setInterval(()=>{n--;m.textContent=L();if(n<=0)clearInterval(ct)},1000)}
   else if(d.s=='ans')set(d.d==10?'انتظر':'سبقك!','wait',d.d==10?'الفرصة الآن للفريق الآخر':'الفريق الآخر يجيب');
   else set('انتظر','wait','اختاروا حرفاً من الشاشة')};
- A.connection.on('connected',()=>{CH.presence.enter({t}).catch(()=>{});if(sig==='')set('انتظر','wait','بانتظار المقدّم…')});
+ A.connection.on('connected',()=>{CH.presence.enter({t}).catch(()=>{});if(sig===''){set('انتظر','wait','متصل بالغرفة '+room+'، بانتظار المقدّم…');setTimeout(()=>{if(sig==='')m.textContent='متصل بالغرفة '+room+' لكن شاشة المقدّم لا تردّ. تأكد أنها مفتوحة وتظهر «متصل ✓» وبنفس الرقم'},6000)}});
  ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,x=>{const r=x&&x.reason;m.style.direction='ltr';m.textContent=r?('Error '+r.code+': '+r.message):('Connection: '+k)}));
  CH.subscribe('st',x=>{const d=x.data;if(!d||!d.s)return;last=d;const g=JSON.stringify([d.s,d.al,d.t,d.d]);if(g!=sig){sig=g;draw()}});
  b.onpointerdown=()=>{if(b.className!='go')return;navigator.vibrate&&navigator.vibrate(80);set('تم ✓','wait','');sig='';CH.publish('buzz',{t}).catch(()=>{})};
