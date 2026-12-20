@@ -1,91 +1,40 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
-const FILES={'/':'index.html','/index.html':'index.html','/play.html':'play.html','/mod.html':'mod.html','/net.js':'net.js'};
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8'};
+const AR=[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'],rooms=new Map();
 const BANK=JSON.parse(fs.readFileSync(path.join(__dirname,'questions.json'),'utf8'));
-const AR=[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'],rooms=new Map(),N=[[0,-1],[0,1],[-1,0],[-1,1],[1,-1],[1,0]];
-const srv=http.createServer((req,res)=>{
- const f=FILES[req.url.split('?')[0]];
- if(!f||!fs.existsSync(path.join(__dirname,f))){res.writeHead(404);return res.end('404')}
- res.writeHead(200,{'Content-Type':MIME[path.extname(f)],'Cache-Control':'no-cache'});
- fs.createReadStream(path.join(__dirname,f)).pipe(res)});
-const has=(r,l)=>(r.bank[l]||[]).length>0,rnd=()=>Math.random()-.5;
-function mkRoom(code){const r={code,cl:new Set(),bank:JSON.parse(JSON.stringify(BANK)),names:['الفريق البرتقالي','الفريق الفيروزي'],turn:1,seq:0,last:Date.now()};newGame(r);rooms.set(code,r);return r}
-function newGame(r,first){
- clearTimeout(r.tm);
- const L=[...AR.filter(l=>has(r,l)).sort(rnd),...AR.filter(l=>!has(r,l)).sort(rnd)].slice(0,25);
- r.cells=L.map(l=>({l,o:0}));r.turn=first||1;r.over=false;r.win=null;r.R=null;r.rev=null;r.used={};E(r,{type:'new'});bc(r)}
-function E(r,o){r.ev={k:++r.seq,...o}}
-function timer(r,sec){clearTimeout(r.tm);const R=r.R;R.tot=sec;R.endsAt=sec?Date.now()+sec*1000:0;R.late=false;if(sec)r.tm=setTimeout(()=>{if(r.R===R){R.late=true;bc(r)}},sec*1000+30)}
-function pick(r,i){
- if(r.R||r.over||!r.cells[i]||r.cells[i].o)return;
- const l=r.cells[i].l,list=r.bank[l]||[];if(!list.length)return;
- const u=r.used[l]=r.used[l]||[];let av=list.map((_,k)=>k).filter(k=>!u.includes(k));if(!av.length){u.length=0;av=list.map((_,k)=>k)}
- const k=av[Math.random()*av.length|0];u.push(k);r.rev=null;
- r.R={i,l,qa:list[k],ph:'read',att:0,first:0,p2team:0,done:false,buzzed:0,late:false,tot:0,endsAt:0};E(r,{type:'pick'});bc(r)}
-function buzz(r,t){
- const R=r.R;if(!R||(t!=1&&t!=2))return;
- if(R.ph=='read'){R.att=t;R.ph='ans1';timer(r,3)}
- else if(R.ph=='free'){R.att=t;R.ph='ansf';timer(r,3)}
- else if(R.ph=='p2'&&t==R.p2team&&!R.buzzed){R.buzzed=t}
- else return;
- E(r,{type:'buzz',t});bc(r)}
-function toP2(r){const R=r.R;R.ph='p2';R.p2team=3-R.first;R.att=0;R.buzzed=0;timer(r,10)}
-function done(r){
- const R=r.R;if(!R)return;
- if(R.ph=='read'){R.done=true;R.ph='free';R.att=0;timer(r,0)}
- else if(R.ph=='read2'){R.done=true;toP2(r)}
- else R.done=true;
- bc(r)}
-function judge(r,ok){
- const R=r.R;if(!R||!['ans1','ansf','p2'].includes(R.ph))return;
- const t=R.ph=='p2'?R.p2team:R.att;
- if(ok)return capture(r,t);
- E(r,{type:'wrong'});
- if(R.ph=='ans1'){R.first=t;R.att=0;if(R.done)toP2(r);else{R.ph='read2';timer(r,0)}}
- else{R.ph='free';R.att=0;R.buzzed=0;timer(r,0)}
- bc(r)}
-function skip(r){
- const R=r.R;if(!R)return;clearTimeout(r.tm);
- const rev=r.rev={l:R.l,a:R.qa.a,until:Date.now()+7000};r.R=null;r.turn=3-r.turn;E(r,{type:'skip'});bc(r);
- setTimeout(()=>{if(r.rev===rev){r.rev=null;bc(r)}},7100)}
-function winPath(r,t){
- const id=(a,b)=>a*5+b,st=[];for(let k=0;k<5;k++){const i=t==1?id(0,k):id(k,0);if(r.cells[i]&&r.cells[i].o==t)st.push(i)}
- const par={};st.forEach(i=>par[i]=-1);const q=[...st];
- while(q.length){const i=q.shift(),a=i/5|0,b=i%5;
-  if(t==1?a==4:b==4){const p=[];for(let x=i;x!=-1;x=par[x])p.push(x);return p}
-  for(const[da,db]of N){const A=a+da,B=b+db;if(A<0||B<0||A>4||B>4)continue;const j=id(A,B);if(r.cells[j]&&r.cells[j].o==t&&!(j in par)){par[j]=i;q.push(j)}}}
- return null}
-function capture(r,t){
- const R=r.R;r.cells[R.i].o=t;r.turn=t;clearTimeout(r.tm);r.R=null;
- const p=winPath(r,t);if(p){r.over=true;r.win={t,path:p};E(r,{type:'win',t})}else E(r,{type:'cap',t});bc(r)}
-function conn(r){const c={tv:0,mod:0,t1:0,t2:0};r.cl.forEach(w=>c[w.role]++);return c}
-function view(r,priv){
- const R=r.R;
- return{type:'state',now:Date.now(),names:r.names,cells:r.cells,turn:r.turn,over:r.over,win:r.win,rev:r.rev,ev:r.ev,conn:conn(r),
-  R:R?{i:R.i,l:R.l,ph:R.ph,att:R.att,first:R.first,p2:R.p2team,done:R.done,buzzed:R.buzzed,late:R.late,tot:R.tot,endsAt:R.endsAt,...(priv?{q:R.qa.q,a:R.qa.a}:{})}:null}}
-function bc(r){r.last=Date.now();r.cl.forEach(w=>{if(w.readyState==1)w.send(JSON.stringify(view(r,w.role=='mod')))})}
-function handle(r,ws,m){
- const role=ws.role;
- if(role=='tv'){
-  if(m.type=='bank'&&m.bank&&typeof m.bank=='object'){
-   const b={};for(const l of AR)if(Array.isArray(m.bank[l]))b[l]=m.bank[l].filter(x=>x&&x.q&&x.a).map(x=>({q:String(x.q),a:String(x.a)}));
-   r.bank=b;if(!r.R&&r.cells.every(c=>!c.o))newGame(r,r.turn);else bc(r)}
-  else if(m.type=='names'&&Array.isArray(m.names)){r.names=[0,1].map(i=>String(m.names[i]||'').trim().slice(0,24)||'الفريق '+(i+1));bc(r)}
+const files={'/':'index.html','/index.html':'index.html','/mod.html':'mod.html','/play.html':'play.html','/net.js':'net.js'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8'};
+const server=http.createServer((req,res)=>{const f=files[new URL(req.url,'http://localhost').pathname];if(!f){res.writeHead(404);return res.end('404')}res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/json; charset=utf-8','Cache-Control':'no-store'});fs.createReadStream(path.join(__dirname,f)).pipe(res)});
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function code(){let s='';for(let i=0;i<6;i++)s+=alphabet[Math.random()*alphabet.length|0];return s}
+function broadcast(r){r.last=Date.now();for(const c of r.clients)if(c.readyState===1)c.send(JSON.stringify(view(r,c.role==='mod')))}
+function event(r,type,extra={}){r.ev={id:++r.seq,type,...extra}}
+function makeRoom(id){const letters=[...AR.filter(x=>(BANK[x]||[]).length)].sort(()=>Math.random()-.5).slice(0,25);const r={id,clients:new Set(),names:['الفريق البرتقالي','الفريق الفيروزي'],cells:letters.map(l=>({l,o:0})),turn:1,over:false,win:null,R:null,seq:0,ev:{id:0,type:'new'},last:Date.now(),used:{}};rooms.set(id,r);return r}
+function roomCode(){let x;do{x=code()}while(rooms.has(x));return x}
+function winPath(r,t){const id=(a,b)=>a*5+b,starts=[];for(let k=0;k<5;k++){const i=t===1?id(0,k):id(k,0);if(r.cells[i]?.o===t)starts.push(i)}const prev=new Map(starts.map(i=>[i,-1])),q=[...starts],dirs=[[0,-1],[0,1],[-1,0],[-1,1],[1,-1],[1,0]];while(q.length){const i=q.shift(),a=i/5|0,b=i%5;if(t===1?a===4:b===4){const p=[];for(let x=i;x!==-1;x=prev.get(x))p.push(x);return p}for(const[da,db]of dirs){const A=a+da,B=b+db;if(A<0||A>4||B<0||B>4)continue;const j=id(A,B);if(r.cells[j]?.o===t&&!prev.has(j)){prev.set(j,i);q.push(j)}}}return null}
+function clearTimer(r){clearTimeout(r.timer);r.timer=null}
+function settle(r,ok,t){const R=r.R;if(!R)return;if(ok){r.cells[R.i].o=t;r.turn=t;const p=winPath(r,t);if(p){r.over=true;r.win={t,path:p}}R.phase='closed';R.until=Date.now()+2500;event(r,p?'win':'capture',{team:t});clearTimer(r);broadcast(r);r.timer=setTimeout(()=>{if(r.R===R){r.R=null;broadcast(r)}},2550);return}
+ if(R.phase==='answer1'){
+  if(R.source==='read'){R.phase='read2';R.until=0;event(r,'resume-reading',{team:t})}
+  else {R.phase='steal';R.eligible=3-t;R.until=Date.now()+10000;event(r,'steal-open',{team:R.eligible});clearTimer(r);r.timer=setTimeout(()=>{if(r.R===R&&R.phase==='steal')skip(r,'steal-timeout')},10000)}
+ }else if(R.phase==='answer2')skip(r,'second-wrong');
+ broadcast(r)}
+function skip(r,reason='skip'){const R=r.R;if(!R)return;clearTimer(r);r.turn=3-r.turn;r.R=null;event(r,reason);broadcast(r)}
+function pick(r,i){if(r.R||r.over||!Number.isInteger(i)||!r.cells[i]||r.cells[i].o)return;const l=r.cells[i].l,list=BANK[l]||[];if(!list.length)return;const used=r.used[l]||[];let avail=list.map((_,k)=>k).filter(k=>!used.includes(k));if(!avail.length){r.used[l]=[];avail=list.map((_,k)=>k)}const k=avail[Math.random()*avail.length|0];(r.used[l]||(r.used[l]=[])).push(k);r.R={i,l,q:list[k].q,a:list[k].a,phase:'read',first:0,eligible:0,source:'read',until:0};event(r,'pick',{i,l});broadcast(r)}
+function startAnswer(r,t,source){const R=r.R;R.first=R.first||t;R.eligible=t;R.source=source;R.phase=source==='steal'?'answer2':'answer1';R.until=Date.now()+3000;event(r,'buzz',{team:t});clearTimer(r);r.timer=setTimeout(()=>{if(r.R!==R)return;if(R.phase==='answer1'){if(R.source==='read'){R.phase='read2';R.until=0;event(r,'answer-timeout',{team:t})}else{R.phase='steal';R.eligible=3-t;R.until=Date.now()+10000;event(r,'steal-open',{team:R.eligible});r.timer=setTimeout(()=>{if(r.R===R&&R.phase==='steal')skip(r,'steal-timeout')},10000)}}else skip(r,'second-timeout');broadcast(r)},3000);broadcast(r)}
+function buzz(r,t){const R=r.R;if(!R||![1,2].includes(t))return;if(R.phase==='read'&&!R.first)startAnswer(r,t,'read');else if(R.phase==='free')startAnswer(r,t,'free');else if(R.phase==='steal'&&R.eligible===t)startAnswer(r,t,'steal')}
+function doneReading(r){const R=r.R;if(!R)return;if(R.phase==='read'&&!R.first){R.phase='free';R.until=Date.now()+10000;event(r,'reading-done');clearTimer(r);r.timer=setTimeout(()=>{if(r.R===R&&R.phase==='free')skip(r,'buzz-timeout')},10000)}else if(R.phase==='read2'&&R.first){R.phase='steal';R.eligible=3-R.first;R.until=Date.now()+10000;event(r,'steal-open',{team:R.eligible});clearTimer(r);r.timer=setTimeout(()=>{if(r.R===R&&R.phase==='steal')skip(r,'steal-timeout')},10000)}broadcast(r)}
+function counts(r){const c={tv:0,mod:0,t1:0,t2:0};for(const x of r.clients)c[x.role]++;return c}
+function view(r,priv){const R=r.R;return{type:'state',now:Date.now(),room:r.id,names:r.names,cells:r.cells,turn:r.turn,over:r.over,win:r.win,conn:counts(r),ev:r.ev,R:R?{i:R.i,l:R.l,phase:R.phase,first:R.first,eligible:R.eligible,source:R.source,until:R.until,...(priv?{q:R.q,a:R.a}:{})}:null}}
+function action(r,c,m){const role=c.role;if(!m||typeof m!=='object')return;if(role==='tv'){
+ if(m.type==='names'&&Array.isArray(m.names)){r.names=[0,1].map(i=>String(m.names[i]||'').trim().slice(0,24)||`الفريق ${i+1}`);broadcast(r)}
+ if(m.type==='new'){clearTimer(r);r.cells=[...AR.filter(x=>(BANK[x]||[]).length)].sort(()=>Math.random()-.5).slice(0,25).map(l=>({l,o:0}));r.turn=+m.first===2?2:1;r.over=false;r.win=null;r.R=null;r.used={};event(r,'new');broadcast(r)}
  }
- if((role=='tv'||role=='mod')&&m.type=='new')newGame(r,+m.first||1);
- if(role=='mod'){
-  if(m.type=='pick')pick(r,+m.i);else if(m.type=='done')done(r);else if(m.type=='judge')judge(r,!!m.ok);
-  else if(m.type=='skip')skip(r);else if(m.type=='buzz')buzz(r,+m.t)}
- if((role=='t1'||role=='t2')&&m.type=='buzz')buzz(r,role=='t1'?1:2)}
-const wss=new WebSocketServer({server:srv,path:'/ws'});
-wss.on('connection',(ws,req)=>{
- const u=new URL(req.url,'http://x'),code=u.searchParams.get('room'),role=u.searchParams.get('role');
- if(!/^\d{4}$/.test(code||'')||!['tv','mod','t1','t2'].includes(role)){ws.close();return}
- let r=rooms.get(code);
- if(!r){if(role!='tv'){ws.send(JSON.stringify({type:'err',msg:'الغرفة غير موجودة، افتح شاشة اللعبة أولاً'}));ws.close();return}r=mkRoom(code)}
- ws.role=role;r.cl.add(ws);bc(r);
- ws.on('message',d=>{let m;try{m=JSON.parse(d)}catch(e){return}if(m&&m.type!='ping')handle(r,ws,m)});
- ws.on('close',()=>{r.cl.delete(ws);bc(r)})});
-setInterval(()=>{for(const[c,r]of rooms)if(!r.cl.size&&Date.now()-r.last>6*3600e3)rooms.delete(c)},600e3);
-const PORT=process.env.PORT||3000;srv.listen(PORT,()=>console.log('listening',PORT));
-module.exports={srv};
+ if(role==='mod'){if(m.type==='pick')pick(r,+m.i);else if(m.type==='done')doneReading(r);else if(m.type==='judge')settle(r,!!m.ok,RTeam(r));else if(m.type==='skip')skip(r);else if(m.type==='buzz')buzz(r,+m.team)}
+ if((role==='t1'||role==='t2')&&m.type==='buzz')buzz(r,role==='t1'?1:2)
+}
+function RTeam(r){return r.R?.phase==='answer2'?r.R.eligible:r.R?.eligible}
+const wss=new WebSocketServer({server,path:'/ws',perMessageDeflate:false});
+wss.on('connection',(c,req)=>{const u=new URL(req.url,'http://localhost'),role=u.searchParams.get('role'),id=(u.searchParams.get('room')||'').toUpperCase();if(!/^[A-Z2-9]{6}$/.test(id)||!['tv','mod','t1','t2'].includes(role)){c.close(1008,'invalid room or role');return}let r=rooms.get(id);if(!r&&role==='tv')r=makeRoom(id);if(!r){c.send(JSON.stringify({type:'error',message:'الغرفة غير موجودة'}));c.close();return}c.role=role;r.clients.add(c);c.send(JSON.stringify(view(r,role==='mod')));broadcast(r);c.on('message',raw=>{try{const m=JSON.parse(raw);if(m.type!=='ping')action(r,c,m)}catch{}});c.on('close',()=>{r.clients.delete(c);broadcast(r)})});
+setInterval(()=>{for(const[id,r]of rooms)if(!r.clients.size&&Date.now()-r.last>6*3600000){clearTimer(r);rooms.delete(id)}},600000);
+const PORT=process.env.PORT||3000;server.listen(PORT,()=>console.log('listening',PORT));
+module.exports={server};
