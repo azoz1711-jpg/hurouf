@@ -1,67 +1,10 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<title>جرس حروف العنة</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Lalezar&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#14123a;--t1:#ff7a1a;--t2:#12c9b5;--gold:#ffc83d;--c:#6a62a8}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:#fff;background:radial-gradient(circle at 50% 45%,var(--c),var(--bg) 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));text-align:center;user-select:none;-webkit-user-select:none}
-h1{font:400 40px Lalezar,Cairo;margin:0;color:var(--gold)}
-input,button{font:inherit}
-#cx{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));inset-inline-start:14px;font-weight:900;font-size:14px;padding:4px 12px;border-radius:20px;background:#0005}
-#cx.ok{color:#2fcf7c}#cx.no{color:#ff5470}
-#rm{width:180px;text-align:center;font-size:34px;font-weight:900;border-radius:16px;border:3px solid #fff8;background:#0004;color:#fff;padding:8px}
-.tb{display:flex;gap:12px}.tb button{border:0;border-radius:16px;padding:14px 22px;font-weight:900;font-size:20px;color:#fff}
-#pb{width:min(72vw,320px);aspect-ratio:1;border-radius:50%;border:8px solid #fff8;font:400 54px Lalezar,Cairo;color:#fff;background:#0006;transition:background .2s,transform .1s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#pb.go{background:var(--c);animation:beat 1s infinite}
-#pb.go:active{transform:scale(.9)}
-#pb.ans{background:var(--gold);color:#2a2160;animation:beat .6s infinite}
-@keyframes beat{50%{box-shadow:0 0 0 22px #fff3,0 0 60px 10px #fff5}}
-#pm{font-weight:900;font-size:22px;min-height:30px}#pc{font:400 54px Lalezar;min-height:64px;color:var(--gold)}
-[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<div id="cx" class="no">غير متصل</div>
-<div id="jn"><h1>حروف العنة</h1><p>اكتب رقم الغرفة واختر فريقك</p><input id="rm" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="رقم الغرفة"><div class="tb" style="margin-top:16px"><button style="background:var(--t1)" data-t="1">الفريق ١</button><button style="background:var(--t2)" data-t="2">الفريق ٢</button></div></div>
-<div id="pv" hidden><h1 id="pt"></h1><button id="pb" class="wait">…</button><div id="pc"></div><div id="pm"></div></div>
-<script src="net.js"></script>
-<script>
-const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);
-function go(room,me){
- $('#jn').hidden=true;$('#pv').hidden=false;document.body.style.setProperty('--c','var(--t'+me+')');
- try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
- let S=null,on=false,sent=false,net;
- const b=$('#pb'),set=(x,c,y)=>{b.textContent=x;b.className=c;$('#pm').textContent=y||''};
- set('…','wait','جارٍ الاتصال…');
- function draw(){
-  if(!S)return;const R=S.R;let lab='انتظر',cls='wait',msg='بانتظار اختيار الحرف',en=false;
-  $('#pt').textContent=S.names[me-1];
-  if(S.over)msg='انتهت المباراة';
-  else if(R){
-   if(R.ph=='read'||R.ph=='free'){lab='اضغط!';cls='go';msg='الجرس مفتوح';en=true}
-   else if(R.ph=='ans1'||R.ph=='ansf'){if(R.att==me){lab='جاوب!';cls='ans';msg=R.late?'انتهى الوقت':'أجب الآن'}else{lab='سبقك!';msg=S.names[R.att-1]+' يجيب'}}
-   else if(R.ph=='read2'){msg=R.first==me?'الفريق الآخر يستمع للسؤال':'استعد، المقدّم يكمل القراءة'}
-   else if(R.ph=='p2'){if(R.p2==me){if(R.buzzed){lab='جاوب!';cls='ans';msg='أجب الآن'}else{lab='اضغط!';cls='go';msg='فرصتك الآن';en=true}}else msg='الفرصة للفريق الآخر'}
-  }
-  on=en;if(sent&&!en)sent=false;
-  if(sent){lab='تم ✓';cls='wait'}
-  set(lab,cls,msg)}
- net=Net('t'+me,room,m=>{
-  if(m.type=='open'){$('#cx').textContent='متصل ✓';$('#cx').className='ok'}
-  else if(m.type=='close'){$('#cx').textContent='غير متصل';$('#cx').className='no'}
-  else if(m.type=='err')$('#pm').textContent=m.msg;
-  else if(m.type=='state'){S=m;sent=false;draw()}});
- b.onpointerdown=()=>{if(!on||sent)return;sent=true;navigator.vibrate&&navigator.vibrate(60);net.send({type:'buzz'});draw()};
- (function tick(){requestAnimationFrame(tick);const R=S&&S.R;if(R&&R.endsAt&&(R.att==me||R.p2==me)&&R.ph!='read2'){const r=Math.max(0,Math.ceil((R.endsAt-net.now())/1000));$('#pc').textContent=r}else $('#pc').textContent=''})();
-}
-const r=P.get('room'),t=+P.get('team');
-if(/^\d{4}$/.test(r||'')&&(t==1||t==2))go(r,t);
-else document.querySelectorAll('.tb button').forEach(x=>x.onclick=()=>{const v=$('#rm').value.trim();if(/^\d{4}$/.test(v))go(v,+x.dataset.t);else $('#rm').focus()});
-</script>
-</body>
-</html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10172b"><title>حروف العنة | جرس الفريق</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap" rel="stylesheet"><style>
+:root{--bg:#10172b;--panel:#1b2846;--ink:#fff;--muted:#a7b1ca;--gold:#ffd166;--orange:#ff8a3d;--teal:#2dd4bf;--line:#ffffff1c;--c:var(--orange)}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at 50% -15%,#29406f,#10172b 62%);color:var(--ink);font-family:Cairo,"Segoe UI",sans-serif}.app{width:min(480px,100%);text-align:center}.card{background:linear-gradient(145deg,#243453,var(--panel));border:1px solid var(--line);border-radius:26px;padding:24px 20px;box-shadow:0 20px 55px #02081765}.title{font:800 27px "Baloo Bhaijaan 2",Cairo;margin:0}.muted{color:var(--muted);font-size:13px}.join{display:flex;gap:8px;margin-top:16px}.join input{min-width:0;flex:1;background:#111a2d;color:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;letter-spacing:2px;text-transform:uppercase}.btn{border:0;border-radius:14px;padding:12px 16px;background:var(--gold);color:#1d2940;font-weight:900}.teamchoose{display:flex;gap:9px;margin-top:11px}.teamchoose button{flex:1;border:1px solid var(--line);border-radius:14px;background:#ffffff0d;color:var(--ink);padding:11px;font-weight:800}.teamchoose button.sel{outline:2px solid var(--c)}.hidden{display:none!important}.status{font-size:13px;color:var(--muted);margin:12px 0}.status.ok{color:#83e4b7}.teamname{font:700 23px "Baloo Bhaijaan 2",Cairo}.ring{width:48px;height:48px;border:2px solid #ffffff22;border-radius:50%;display:grid;place-items:center;margin:10px auto;color:var(--gold);font-weight:900}.buzz{width:min(64vw,260px);aspect-ratio:1;border:7px solid #ffffff44;border-radius:50%;background:linear-gradient(145deg,#263753,#121d33);color:#d8deea;font:800 43px "Baloo Bhaijaan 2",Cairo;box-shadow:0 12px 28px #02081760;transition:.15s;touch-action:manipulation}.buzz.ready{background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c),#111 18%));color:#fff;box-shadow:0 0 0 10px color-mix(in srgb,var(--c),transparent 80%),0 15px 35px #02081780;animation:pulse 1.1s infinite}.buzz.locked{background:linear-gradient(145deg,#f5ca66,#d89b2c);color:#21283a}.buzz:active{transform:scale(.95)}@keyframes pulse{50%{box-shadow:0 0 0 16px color-mix(in srgb,var(--c),transparent 87%),0 15px 35px #02081780}}.message{font-size:16px;font-weight:800;min-height:52px;margin-top:13px}.counter{font:800 28px "Baloo Bhaijaan 2",Cairo;color:var(--gold);min-height:42px}.err{color:#ff8796;font-size:13px;margin-top:10px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main class="app"><section class="card"><h1 class="title">🔔 جرس الفريق</h1><div id="joinBox"><p class="muted">اكتب رمز الغرفة واختر فريقك</p><div class="join"><input id="room" maxlength="6" placeholder="ABC234" aria-label="رمز الغرفة"></div><div class="teamchoose"><button id="team1">🟠 الفريق الأول</button><button id="team2">🟢 الفريق الثاني</button></div><button class="btn" id="join" style="width:100%;margin-top:12px">اتصال بالغرفة</button></div><div id="playBox" class="hidden"><div class="status" id="status">جارٍ الاتصال…</div><div class="teamname" id="teamName"></div><div class="ring" id="ring">—</div><button class="buzz" id="buzz" disabled>🔔</button><div class="message" id="message">بانتظار اختيار الحرف</div><div class="counter" id="counter"></div><p class="muted">السؤال يظهر للمقدّم فقط؛ استمع له قبل الإجابة.</p></div><div class="err" id="err"></div></section></main><script src="net.js"></script><script>
+const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);let room=P.get('room')?.toUpperCase(),team=+(P.get('team')||0),net,S,pressed=false;
+function choose(t){team=t;document.documentElement.style.setProperty('--c',t===1?'var(--orange)':'var(--teal)');$('#team1').classList.toggle('sel',t===1);$('#team2').classList.toggle('sel',t===2)}$('#team1').onclick=()=>choose(1);$('#team2').onclick=()=>choose(2);
+function connect(){room=$('#room').value.trim().toUpperCase();if(!/^[A-Z2-9]{6}$/.test(room)){return $('#err').textContent='أدخل رمز الغرفة الصحيح'}if(!team){return $('#err').textContent='اختر فريقك أولاً'}history.replaceState({},'',`/play.html?room=${room}&team=${team}`);$('#joinBox').classList.add('hidden');$('#playBox').classList.remove('hidden');$('#teamName').textContent=team===1?'الفريق الأول':'الفريق الثاني';net=openNet('t'+team,room,m=>{if(m.type==='open'){ $('#status').textContent='متصل بالغرفة ✓';$('#status').classList.add('ok')}else if(m.type==='close'){ $('#status').textContent='انقطع الاتصال، إعادة المحاولة…';$('#status').classList.remove('ok');pressed=false;render()}else if(m.type==='error')$('#err').textContent=m.message;else if(m.type==='state'){S=m;pressed=false;render()}})}
+function render(){if(!S)return;const R=S.R,b=$('#buzz');let can=false,msg='بانتظار اختيار الحرف',cl='',count='';if(S.over)msg='انتهت المباراة';else if(R){if(R.phase==='read'){can=true;msg='المقدّم يقرأ — الجرس مفتوح للفريقين'}else if(R.phase==='answer1'||R.phase==='answer2'){if(R.eligible===team){cl='locked';msg=pressed?'تم حجز الجرس — أجب الآن':'الفريق يجيب الآن';count=Math.max(0,Math.ceil((R.until-net.now())/1000))+' ثوانٍ'}else msg=`${S.names[R.eligible-1]} يجيب الآن`}else if(R.phase==='read2')msg=`المقدّم يكمل السؤال — استعد لفرصتك`;else if(R.phase==='free'){can=true;msg=`الجرس مفتوح للفريقين · ${Math.max(0,Math.ceil((R.until-net.now())/1000))} ثوانٍ`;count=Math.max(0,Math.ceil((R.until-net.now())/1000))+' ثوانٍ'}else if(R.phase==='steal'){if(R.eligible===team){can=true;msg='فرصتك الحصرية — اضغط للإجابة';count=Math.max(0,Math.ceil((R.until-net.now())/1000))+' ثوانٍ'}else msg=`الفرصة الحصرية لـ ${S.names[R.eligible-1]}`}else if(R.phase==='closed')msg=`احتُسبت الخلية لـ ${S.names[R.eligible-1]||''}`}
+b.disabled=!can||pressed;b.className='buzz'+(can&&!pressed?' ready':'')+(cl?' '+cl:'');b.textContent=pressed?'✓':can?'اضغط!':'🔔';$('#message').textContent=msg;$('#counter').textContent=count;$('#ring').textContent=R?.l||'—'}
+$('#buzz').onclick=()=>{if(!net||!S||pressed)return;const ok=net.send({type:'buzz'});if(ok){pressed=true;render()}};$('#join').onclick=connect;if(room&&/^[A-Z2-9]{6}$/.test(room)&&[1,2].includes(team)){choose(team);$('#room').value=room;connect()}setInterval(()=>{if(S?.R)render()},200);
+</script></body></html>
