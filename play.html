@@ -38,17 +38,17 @@ function go(room,t){
  set('…','wait','جارٍ الاتصال…');
  if(!window.Ably||!window.CFG||CFG.ABLY_KEY.includes('ضع')){m.textContent='الجرس غير مفعّل: المفتاح غير مضبوط';return}
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
- const A=new Ably.Realtime({key:CFG.ABLY_KEY,clientId:'p'+t+'-'+Math.random().toString(36).slice(2,8)}),CH=A.channels.get('hq-'+room);
+ const A=new Ably.Realtime({key:CFG.ABLY_KEY}),CH=A.channels.get('hq-'+room);
  let last={s:'idle'},sig='',ct;
  const draw=()=>{const d=last;if(d.n)$('#pt').textContent=d.n[t-1];clearInterval(ct);
   if(d.s=='open'&&d.al.includes(t))set('اضغط!','go','سارع قبل الفريق الآخر');
   else if(d.s=='open')set('انتظر','wait','الفرصة الآن للفريق الآخر');
-  else if(d.s=='ans'&&d.t==t){let n=3;set('جاوب!','ans','ثلاث ثوانٍ فقط: 3');ct=setInterval(()=>{n--;m.textContent=n>0?'ثلاث ثوانٍ فقط: '+n:'انتهى الوقت';if(n<=0)clearInterval(ct)},1000)}
-  else if(d.s=='ans')set('سبقك!','wait','الفريق الآخر يجيب');
+  else if(d.s=='ans'&&d.t==t){let n=d.d||3;const L=()=>n>0?'لديك '+n+' ثوانٍ':'انتهى الوقت';set('جاوب!','ans',L());ct=setInterval(()=>{n--;m.textContent=L();if(n<=0)clearInterval(ct)},1000)}
+  else if(d.s=='ans')set(d.d==10?'انتظر':'سبقك!','wait',d.d==10?'الفرصة الآن للفريق الآخر':'الفريق الآخر يجيب');
   else set('انتظر','wait','اختاروا حرفاً من الشاشة')};
- A.connection.on('connected',()=>{CH.presence.enter({t}).catch(()=>{});if(sig==='')set('انتظر','wait','بانتظار المقدّم…')});
- A.connection.on('failed',()=>{m.textContent='فشل الاتصال، تحقق من رقم الغرفة'});
- CH.subscribe('st',x=>{const d=x.data;if(!d||!d.s)return;last=d;const g=JSON.stringify([d.s,d.al,d.t]);if(g!=sig){sig=g;draw()}});
+ A.connection.on('connected',()=>{CH.presence.enterClient('p'+t+'-'+Math.random().toString(36).slice(2,7),{t}).catch(()=>{});if(sig==='')set('انتظر','wait','بانتظار المقدّم…')});
+ ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,x=>{const r=x&&x.reason;m.style.direction='ltr';m.textContent=r?('Error '+r.code+': '+r.message):('Connection: '+k)}));
+ CH.subscribe('st',x=>{const d=x.data;if(!d||!d.s)return;last=d;const g=JSON.stringify([d.s,d.al,d.t,d.d]);if(g!=sig){sig=g;draw()}});
  b.onpointerdown=()=>{if(b.className!='go')return;navigator.vibrate&&navigator.vibrate(80);set('تم ✓','wait','');sig='';CH.publish('buzz',{t}).catch(()=>{})};
 }
 const r=Q.get('room'),t=+Q.get('team');

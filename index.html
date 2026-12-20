@@ -294,16 +294,17 @@ function ask(i){
  const u=G.used[l]=G.used[l]||[];let av=list.map((_,k)=>k).filter(k=>!u.includes(k));
  if(!av.length){u.length=0;av=list.map((_,k)=>k)}
  const k=av[Math.random()*av.length|0];u.push(k);
- cur={i,it:list[k],al:[1,2],att:0,ph:'open'};
+ cur={i,it:list[k],al:[1,2],att:0,ph:'open',stage:0,d:0};
  $('#bl').textContent=l;$('#qt').textContent=cur.it.q||'(سؤال فارغ)';$('#ans').textContent=cur.it.a||'—';
  $('#md').classList.add('show');opn();
 }
+function rst(){$('#ans').classList.remove('rv');$('#rv').style.display=''}
 function opn(){
- cur.ph='open';cur.att=0;
- $('#ban').textContent=cur.al.length>1?'🔔 اضغطوا الجرس!':'🔔 الفرصة لـ '+nm(cur.al[0]);
+ cur.ph='open';cur.att=0;cur.al=[1,2];cur.d=0;rst();
+ $('#ban').textContent=cur.stage==2?'🔔 الجرس مفتوح للجميع!':'🔔 اضغطوا الجرس!';
  $('#cd').style.setProperty('--c','var(--gold)');
- $('#ans').classList.remove('rv');$('#rv').style.display='';$('#bz').style.display='';$('#jg').style.display='none';
- [1,2].forEach(t=>{const b=$('#b'+t);b.style.display=cur.al.includes(t)?'':'none';b.textContent='🔔 '+nm(t);b.style.background='var(--t'+t+')';b.style.color='#fff'});
+ $('#bz').style.display='';$('#jg').style.display='none';
+ [1,2].forEach(t=>{const b=$('#b'+t);b.style.display='';b.textContent='🔔 '+nm(t);b.style.background='var(--t'+t+')';b.style.color='#fff'});
  timer(+$('#sec').value,fin0);pub();
 }
 function timer(tot,done){
@@ -311,13 +312,13 @@ function timer(tot,done){
  const draw=()=>{$('#tm').textContent=Math.ceil(t);$('#rg').style.strokeDashoffset=214*(1-t/tot);$('#rg').style.stroke=t<=Math.min(3,tot/2)?'#ff5470':'var(--gold)'};draw();
  tmr=setInterval(()=>{t-=.1;draw();if(t<=0){clearInterval(tmr);done()}},100);
 }
-function buzz(t){
- if(!cur||cur.ph!='open'||!cur.al.includes(t))return;
- cur.att=t;cur.ph='ans';
- $('#ban').textContent='⏱ '+nm(t)+' يجيب الآن: ٣ ثوانٍ فقط';$('#cd').style.setProperty('--c','var(--t'+t+')');
+function ansPhase(t,sec,msg){
+ cur.att=t;cur.ph='ans';cur.d=sec;
+ $('#ban').textContent=msg;$('#cd').style.setProperty('--c','var(--t'+t+')');
  $('#bz').style.display='none';$('#jg').style.display='';
- timer(3,()=>fin(false,1));pub();
+ timer(sec,()=>fin(false,1));pub();
 }
+function buzz(t){if(!cur||cur.ph!='open')return;ansPhase(t,3,'⏱ '+nm(t)+' يجيب الآن: ٣ ثوانٍ فقط')}
 function fin0(){if(!cur)return;const a=cur.it.a;$('#md').classList.remove('show');cur=null;G.turn=3-G.turn;ui();pub();toast('لم يُجب أحد، الإجابة: '+a)}
 function reveal(){$('#ans').classList.add('rv');$('#rv').style.display='none'}
 $('#rv').onclick=reveal;$('#b1').onclick=()=>buzz(1);$('#b2').onclick=()=>buzz(2);
@@ -325,7 +326,10 @@ $('#good').onclick=()=>fin(true);$('#bad').onclick=()=>fin(false);
 document.addEventListener('keydown',e=>{if((e.key=='1'||e.key=='2')&&e.target.tagName!='INPUT')buzz(+e.key)});
 function fin(ok,to){
  if(!cur||cur.ph!='ans')return;clearInterval(tmr);const t=cur.att;
- if(!ok){cur.al=cur.al.filter(x=>x!=t);if(cur.al.length){toast(to?'انتهت الثواني الثلاث! الفرصة للفريق الآخر':'خطأ! الفرصة للفريق الآخر');return opn()}return fin0()}
+ if(!ok){
+  if(cur.stage==0){cur.stage=1;rst();const o=3-t;toast(to?'انتهت الثواني الثلاث! السؤال للفريق الآخر':'خطأ! السؤال للفريق الآخر');return ansPhase(o,10,'⏱ '+nm(o)+' يجيب الآن: ١٠ ثوانٍ')}
+  if(cur.stage==1){cur.stage=2;toast('الجرس مفتوح للجميع');return opn()}
+  return fin0()}
  const c=G.cells[cur.i],el=document.querySelector(`[data-i="${cur.i}"]`);
  $('#md').classList.remove('show');c.o=t;el.classList.add('o'+t,'pop');setTimeout(()=>el.classList.remove('pop'),800);
  cur=null;G.turn=t;const w=win(t);ui();pub();if(w)end(t,w);
@@ -335,17 +339,17 @@ const ROOM=(()=>{const n=()=>String(1000+Math.random()*9000|0);try{let r=localSt
 let CH=null,seq=0;
 const PURL=t=>new URL('play.html?room='+ROOM+'&team='+t,location.href).href;
 $('#rn').textContent=ROOM;
-function pub(){if(!CH)return;const d=cur?{s:cur.ph,al:cur.al,t:cur.att}:{s:'idle'};CH.publish('st',{...d,n:[nm(1),nm(2)],q:++seq}).catch(()=>{})}
+function pub(){if(!CH)return;const d=cur?{s:cur.ph,al:cur.al,t:cur.att,d:cur.d}:{s:'idle'};CH.publish('st',{...d,n:[nm(1),nm(2)],q:++seq}).catch(()=>{})}
 $('#qr').ontoggle=()=>{if(!$('#qr').open||$('#q1').children.length)return;[1,2].forEach(t=>{try{new QRCode($('#q'+t),{text:PURL(t),width:150,height:150})}catch(e){$('#q'+t).textContent=PURL(t)}})};
 (function(){
  if(!window.Ably||!window.CFG||!CFG.ABLY_KEY||CFG.ABLY_KEY.includes('ضع')){$('#ps').textContent='الجرس غير مفعّل: ضع مفتاح Ably في ملف config.js';return}
- const A=new Ably.Realtime({key:CFG.ABLY_KEY,clientId:'host'});
+ const A=new Ably.Realtime({key:CFG.ABLY_KEY});
  CH=A.channels.get('hq-'+ROOM);
  CH.subscribe('buzz',m=>{const t=m.data&&m.data.t;if(t==1||t==2)buzz(t)});
  const cnt=()=>CH.presence.get().then(l=>{[1,2].forEach(t=>{$('#c'+t).textContent='📱'+l.filter(x=>x.data&&x.data.t==t).length})}).catch(()=>{});
  CH.presence.subscribe(()=>{cnt();pub()});
  A.connection.on('connected',()=>{$('#ps').textContent='متصل ✓';cnt();pub()});
- A.connection.on('failed',()=>{$('#ps').textContent='فشل الاتصال، تحقق من المفتاح'});
+ ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,x=>{const r=x&&x.reason;$('#ps').style.direction='ltr';$('#ps').textContent=r?('Error '+r.code+': '+r.message):('Connection: '+k)}));
  setInterval(pub,1500);
 })();
 function win(t){
