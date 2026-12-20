@@ -106,6 +106,7 @@ details.qr summary{cursor:pointer;font-weight:900}
 .cam{border:0;border-radius:50%;width:48px;height:48px;flex:none;font-size:22px;background:var(--c);box-shadow:0 3px 0 #0005;transition:transform .2s}
 .cam:hover{transform:scale(1.12) rotate(-8deg)}.cam:active{transform:scale(.92)}
 .qbig{background:#fff;padding:14px;border-radius:20px;display:inline-block;margin:10px 0;line-height:0}
+.pub #qt,.pub #ans,.pub #rv,.pub #jg,.pub #bz{display:none!important}
 </style>
 </head>
 <body>
@@ -121,10 +122,11 @@ details.qr summary{cursor:pointer;font-weight:900}
   <label>مهلة الجرس <select id="sec"><option>10</option><option selected>15</option><option>20</option><option>30</option></select> ثانية</label>
   <label>يبدأ <select id="first"><option value="1">الأول</option><option value="2">الثاني</option></select></label>
   <button class="btn" id="ng">مباراة جديدة</button>
+  <button class="btn g" id="cam0">📷 جوال المقدّم</button>
  </div>
  <p class="hint" id="hint"></p>
  <svg class="board" id="bd" viewBox="0 0 690 440" role="group" aria-label="رقعة الحروف"></svg>
- <p class="hint">رقم الغرفة: <b class="ph" id="rn"></b> · <span id="ps">…</span><br>اضغط 📷 بجانب كل فريق ليظهر رمز QR كبير يصوّره اللاعبون من بعيد</p>
+ <p class="hint">رقم الغرفة: <b class="ph" id="rn"></b> · <span id="ps">…</span><br>اضغط 📷 بجانب كل فريق ليظهر رمز QR كبير يصوّره اللاعبون، وزر «جوال المقدّم» لعرض السؤال على جوالك أنت فقط</p>
 </section>
 <section class="view" id="d">
  <h2>أسئلة اللعبة</h2><p class="sum" id="sum"></p>
@@ -288,7 +290,7 @@ $('#bd').addEventListener('click',e=>{const g=e.target.closest('.cell');if(g)ask
 $('#bd').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){const g=e.target.closest('.cell');if(g){e.preventDefault();ask(+g.dataset.i)}}});
 function ui(){
  [1,2].forEach(t=>{$('#T'+t).classList.toggle('on',!G.over&&G.turn==t);$('#s'+t).textContent=G.cells.filter(c=>c.o==t).length});
- $('#hint').textContent=G.over?'انتهت المباراة':'الدور على '+nm(G.turn)+': اختر حرفاً من الرقعة';
+ $('#hint').textContent=G.over?'انتهت المباراة':'الدور على '+nm(G.turn)+': اختر حرفاً من الرقعة';pub();
 }
 /* ---- question ---- */
 function ask(i){
@@ -312,7 +314,7 @@ function opn(){
  timer(+$('#sec').value,fin0);pub();
 }
 function timer(tot,done){
- clearInterval(tmr);let t=tot;
+ clearInterval(tmr);if(cur)cur.tot=tot;let t=tot;
  const draw=()=>{$('#tm').textContent=Math.ceil(t);$('#rg').style.strokeDashoffset=214*(1-t/tot);$('#rg').style.stroke=t<=Math.min(3,tot/2)?'#ff5470':'var(--gold)'};draw();
  tmr=setInterval(()=>{t-=.1;draw();if(t<=0){clearInterval(tmr);done()}},100);
 }
@@ -340,25 +342,34 @@ function fin(ok,to){
 }
 /* ---- phones (Ably) ---- */
 const ROOM=(()=>{const n=()=>String(1000+Math.random()*9000|0);try{let r=localStorage.getItem('hr');if(!/^\d{4}$/.test(r||'')){r=n();localStorage.setItem('hr',r)}return r}catch(e){return n()}})();
-let CH=null,seq=0,cnt=()=>{};
-const PURL=t=>new URL('play.html?room='+ROOM+'&team='+t,location.href).href;
+let CH=null,CHP=null,PRES=0,seq=0,pseq=0,cnt=()=>{};
+const PURL=t=>new URL(t?'play.html?room='+ROOM+'&team='+t:'mod.html?room='+ROOM,location.href).href;
 $('#rn').textContent=ROOM;
 let QT=0;
 function showQR(t){
  QT=t;const q=$('#qbig');q.innerHTML='';const sz=Math.max(180,Math.min(innerWidth*.72,innerHeight*.45,420))|0;
  try{new QRCode(q,{text:PURL(t),width:sz,height:sz})}catch(e){q.textContent=PURL(t)}
- $('#qh').textContent='ربط جوالات '+nm(t);$('#qc').style.setProperty('--c','var(--t'+t+')');$('#qrn').textContent=ROOM;$('#qn').textContent='0';$('#qm').classList.add('show');if(CH)cnt();
+ $('#qh').textContent=t?'ربط جوالات '+nm(t):'ربط جوال المقدّم';$('#qc').style.setProperty('--c',t?'var(--t'+t+')':'var(--gold)');$('#qrn').textContent=ROOM;$('#qn').textContent=t?'0':String(PRES);$('#qm').classList.add('show');if(CH)cnt();
 }
 document.querySelectorAll('.cam').forEach(b=>b.onclick=()=>showQR(+b.dataset.t));
+$('#cam0').onclick=()=>showQR(0);
 $('#qx').onclick=()=>$('#qm').classList.remove('show');
 $('#qm').onclick=e=>{if(e.target.id=='qm')$('#qm').classList.remove('show')};
-function pub(){if(!CH)return;const d=cur?{s:cur.ph,al:cur.al,t:cur.att,d:cur.d}:{s:'idle'};CH.publish('st',{...d,n:[nm(1),nm(2)],q:++seq}).catch(()=>{})}
+const dg=e=>{const r=(e&&e.reason)||e||{};const p=$('#ps');p.style.direction='ltr';p.textContent='Error '+(r.code||'')+': '+(r.message||r)};
+function pub(){if(!CH)return;const d=cur?{s:cur.ph,al:cur.al,t:cur.att,d:cur.d}:{s:'idle'};CH.publish('st',{...d,n:[nm(1),nm(2)],q:++seq}).catch(dg);ppub()}
+function ppub(){if(!CHP||!G)return;const u=cur;CHP.publish('pst',{c:G.cells.map(x=>[x.l,x.o]),turn:G.turn,over:G.over,n:[nm(1),nm(2)],ph:u?u.ph:'idle',st:u?u.stage:0,i:u?u.i:-1,l:u?G.cells[u.i].l:'',q:u?u.it.q:'',a:u?u.it.a:'',att:u?u.att:0,tot:u?u.tot:0,k:++pseq}).catch(dg)}
+function onCmd(m){const d=m.data||{};if(d.a=='pick'&&typeof d.i=='number')ask(d.i);else if(d.a=='judge')fin(!!d.ok);else if(d.a=='skip'){if(cur)fin0()}else if(d.a=='buzz')buzz(d.t)}
+const HID=(()=>{const n=()=>'h'+Math.random().toString(36).slice(2,9);try{let x=localStorage.getItem('hid');if(!x){x=n();localStorage.setItem('hid',x)}return x}catch(e){return n()}})();
 (function(){
  if(!window.AblyPubSub||!window.CFG||!CFG.ABLY_KEY||CFG.ABLY_KEY.includes('ضع')){$('#ps').textContent='الجرس غير مفعّل: ضع مفتاح Ably في ملف config.js';return}
- const A=AblyPubSub.createClient({key:CFG.ABLY_KEY,clientId:'host'});
+ const A=AblyPubSub.createClient({key:CFG.ABLY_KEY,clientId:HID});
  CH=A.channels.get('hq-'+ROOM);
+ CHP=A.channels.get('hq-'+ROOM+'-p');
+ CHP.subscribe('cmd',onCmd);
+ const pc=()=>CHP.presence.get().then(l=>{PRES=l.length;$('#cd').classList.toggle('pub',PRES>0);if(!QT&&$('#qm').classList.contains('show'))$('#qn').textContent=PRES;ppub()}).catch(()=>{});
+ CHP.presence.subscribe(pc);
  CH.subscribe('buzz',m=>{const t=m.data&&m.data.t;if(t==1||t==2)buzz(t)});
- cnt=()=>CH.presence.get().then(l=>{[1,2].forEach(t=>{$('#c'+t).textContent='📱'+l.filter(x=>x.data&&x.data.t==t).length});$('#qn').textContent=l.filter(x=>x.data&&x.data.t==QT).length}).catch(()=>{});
+ cnt=()=>CH.presence.get().then(l=>{[1,2].forEach(t=>{$('#c'+t).textContent='📱'+l.filter(x=>x.data&&x.data.t==t).length});$('#qn').textContent=QT?l.filter(x=>x.data&&x.data.t==QT).length:PRES}).catch(()=>{});
  CH.presence.subscribe(()=>{cnt();pub()});
  A.connection.on('connected',()=>{$('#ps').textContent='متصل ✓';cnt();pub()});
  ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,x=>{const r=x&&x.reason;$('#ps').style.direction='ltr';$('#ps').textContent=r?('Error '+r.code+': '+r.message):('Connection: '+k)}));

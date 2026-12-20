@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>جوال المقدّم</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14123a;--p:#1f1a52;--t1:#ff7a1a;--t2:#12c9b5;--gold:#ffc83d;--free:#f3e9d2;--ink:#fff7e6;--mut:#a9a3d9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Cairo,Tahoma,sans-serif;color:var(--ink);background:radial-gradient(circle at 80% -10%,#2a2068,var(--bg) 65%) fixed;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px))}
+h1{font:400 34px Lalezar,Cairo;color:var(--gold);margin:0 0 6px;text-align:center}
+input,button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+#jn{text-align:center;margin-top:20vh}
+#rm{width:180px;text-align:center;font-size:34px;font-weight:900;border-radius:16px;border:3px solid #fff8;background:#0004;padding:8px;color:#fff}
+.btn{border:0;border-radius:14px;padding:12px 20px;font-weight:900;background:var(--gold);color:#2a2160;box-shadow:0 4px 0 #b38600;cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.ok{background:#2fcf7c;box-shadow:0 4px 0 #1b8a50}.no{background:#ff5470;color:#fff;box-shadow:0 4px 0 #b02a42}.sm{background:var(--p);color:var(--ink);box-shadow:0 3px 0 #0005;padding:8px 12px;font-size:14px}
+#st{text-align:center;color:var(--mut);font-size:13px;margin-bottom:8px}
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.sc div{background:var(--p);border-radius:14px;padding:8px 12px;font-weight:900;border-top:5px solid var(--c)}
+#turn{text-align:center;font-weight:900;color:var(--gold);margin:6px 0}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.g{aspect-ratio:1;border:0;border-radius:14px;font:400 30px Lalezar,Cairo;background:var(--free);color:#2a2160;transition:transform .15s}
+.g:active:not(:disabled){transform:scale(.9)}
+.g1{background:var(--t1);color:#fff}.g2{background:var(--t2);color:#fff}
+.g:disabled{opacity:.55}
+#qa{background:var(--p);border:3px solid var(--gold);border-radius:22px;padding:16px;text-align:center;margin-top:12px;animation:in .4s}
+@keyframes in{from{opacity:0;transform:translateY(20px)}}
+.row{display:flex;align-items:center;justify-content:center;gap:14px}
+.hx{width:74px;height:84px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--free);color:#2a2160;display:grid;place-items:center;font:400 46px Lalezar}
+.ring{position:relative;width:70px;height:70px}.ring svg{transform:rotate(-90deg)}.ring b{position:absolute;inset:0;display:grid;place-items:center;font:400 24px Lalezar}
+.ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+#qq{font-size:24px;font-weight:900;line-height:1.5;margin:10px 0 6px}
+#aa{font:400 34px Lalezar,Cairo;color:var(--gold);margin:4px 0 10px}
+#bn{font-weight:900;margin:6px 0}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="jn"><h1>جوال المقدّم</h1><p>اكتب رقم الغرفة الظاهر على شاشة اللعبة</p><input id="rm" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="رقم الغرفة"><p><button class="btn" id="jb">دخول</button></p></div>
+<div id="app" hidden>
+ <h1>حروف العنة</h1><div id="st">…</div>
+ <div class="sc"><div style="--c:var(--t1)"><span id="n1"></span> · <span id="s1">0</span></div><div style="--c:var(--t2)"><span id="n2"></span> · <span id="s2">0</span></div></div>
+ <div id="turn"></div>
+ <div id="grid"></div>
+ <div id="qa" hidden>
+  <div class="row"><div class="hx" id="ql"></div><div class="ring"><svg width="70" height="70"><circle cx="35" cy="35" r="30" stroke="#ffffff30"/><circle id="rg" cx="35" cy="35" r="30" stroke="var(--gold)" stroke-dasharray="189" stroke-dashoffset="0"/></svg><b id="tm"></b></div></div>
+  <div id="qq"></div><div id="aa"></div><div id="bn"></div>
+  <div class="acts" id="jg"><button class="btn ok" id="good">✓ صحيحة</button><button class="btn no" id="bad">✗ خاطئة</button></div>
+  <div class="acts" id="bz"><button class="btn sm" id="b1">🔔 ضغط الفريق ١</button><button class="btn sm" id="b2">🔔 ضغط الفريق ٢</button><button class="btn sm" id="sk">تخطّي السؤال</button></div>
+ </div>
+</div>
+<script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);
+function go(room){
+ $('#jn').hidden=true;$('#app').hidden=false;const st=$('#st');
+ const dg=e=>{const r=(e&&e.reason)||e||{};st.style.direction='ltr';st.textContent='Error '+(r.code||'')+': '+(r.message||r)};
+ if(!window.AblyPubSub||!window.CFG||CFG.ABLY_KEY.includes('ضع')){st.textContent='المفتاح غير مضبوط';return}
+ const mid=(()=>{const n=()=>'m'+Math.random().toString(36).slice(2,9);try{let x=localStorage.getItem('mid');if(!x){x=n();localStorage.setItem('mid',x)}return x}catch(e){return n()}})();
+ const A=AblyPubSub.createClient({key:CFG.ABLY_KEY,clientId:mid}),C=A.channels.get('hq-'+room+'-p');
+ const send=o=>C.publish('cmd',o).catch(dg);
+ let S=null,sig='',bs='',tm,rem=0;
+ A.connection.on('connected',()=>{C.presence.enter({r:'m'}).catch(dg);if(!S)st.textContent='متصل بالغرفة '+room+'، بانتظار شاشة اللعبة…'});
+ ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,dg));
+ C.on('failed',dg);
+ const ring=()=>{$('#tm').textContent=Math.max(0,Math.ceil(rem));$('#rg').style.strokeDashoffset=189*(1-Math.max(0,rem)/(S.tot||1))};
+ const startT=()=>{clearInterval(tm);rem=S.tot||0;if(S.ph=='idle')return;ring();tm=setInterval(()=>{rem-=.1;ring();if(rem<=0)clearInterval(tm)},100)};
+ const draw=()=>{
+  st.style.direction='rtl';st.textContent='متصل بالغرفة '+room+' ✓';
+  [1,2].forEach(t=>{$('#n'+t).textContent=S.n[t-1];$('#s'+t).textContent=S.c.filter(x=>x[1]==t).length});
+  $('#turn').textContent=S.over?'انتهت المباراة':S.ph=='idle'?'اختر حرفاً للفريق: '+S.n[S.turn-1]:'';
+  const b=JSON.stringify([S.c,S.ph,S.over]);
+  if(b!=bs){bs=b;$('#grid').innerHTML=S.c.map((x,i)=>`<button class="g g${x[1]}" data-i="${i}" ${x[1]||S.ph!='idle'||S.over?'disabled':''}>${x[0]}</button>`).join('')}
+  $('#qa').hidden=S.ph=='idle';
+  if(S.ph!='idle'){
+   $('#ql').textContent=S.l;$('#qq').textContent=S.q;$('#aa').textContent=S.a;
+   $('#bn').textContent=S.ph=='open'?(S.st==2?'🔔 الجرس مفتوح للجميع':'🔔 الجرس مفتوح، بانتظار أول ضغطة'):'⏱ '+S.n[S.att-1]+' يجيب'+(S.st==1?' (فرصة ثانية)':'');
+   $('#jg').hidden=S.ph!='ans';$('#bz').hidden=S.ph!='open';
+  }
+  const g=JSON.stringify([S.ph,S.att,S.st,S.i,S.tot]);if(g!=sig){sig=g;startT()}
+ };
+ C.subscribe('pst',x=>{if(x.data&&x.data.c){S=x.data;draw()}});
+ $('#grid').onclick=e=>{const b=e.target.closest('.g');if(b&&!b.disabled)send({a:'pick',i:+b.dataset.i})};
+ $('#good').onclick=()=>send({a:'judge',ok:true});$('#bad').onclick=()=>send({a:'judge',ok:false});
+ $('#b1').onclick=()=>send({a:'buzz',t:1});$('#b2').onclick=()=>send({a:'buzz',t:2});$('#sk').onclick=()=>send({a:'skip'});
+ setTimeout(()=>{if(!S)st.textContent='متصل بالغرفة '+room+' لكن شاشة اللعبة لا تردّ. تأكد أنها مفتوحة وتظهر «متصل ✓» وبنفس الرقم'},6000);
+}
+const r=P.get('room');
+if(/^\d{4}$/.test(r||''))go(r);
+else $('#jb').onclick=()=>{const v=$('#rm').value.trim();if(/^\d{4}$/.test(v))go(v);else $('#rm').focus()};
+</script>
+</body>
+</html>
