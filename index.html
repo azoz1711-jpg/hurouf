@@ -142,7 +142,7 @@ details.qr summary{cursor:pointer;font-weight:900}
 <div class="md" id="wn"><div class="card" style="border-color:var(--gold)"><h2 style="font-size:46px" id="wt"></h2><p id="wp" style="font-size:20px;font-weight:900"></p><div class="acts"><button class="btn" id="again">مباراة جديدة</button><button class="btn g" id="seeb">عرض الرقعة</button></div></div></div>
 <div id="pv" hidden><div id="pt"></div><button id="pb" class="wait">…</button><div id="pm"></div></div>
 <canvas id="cf"></canvas><div class="toast" id="ts"></div>
-<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+<script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -342,8 +342,8 @@ $('#rn').textContent=ROOM;
 function pub(){if(!CH)return;const d=cur?{s:cur.ph,al:cur.al,t:cur.att,d:cur.d}:{s:'idle'};CH.publish('st',{...d,n:[nm(1),nm(2)],q:++seq}).catch(()=>{})}
 $('#qr').ontoggle=()=>{if(!$('#qr').open||$('#q1').children.length)return;[1,2].forEach(t=>{try{new QRCode($('#q'+t),{text:PURL(t),width:150,height:150})}catch(e){$('#q'+t).textContent=PURL(t)}})};
 (function(){
- if(!window.Ably||!window.CFG||!CFG.ABLY_KEY||CFG.ABLY_KEY.includes('ضع')){$('#ps').textContent='الجرس غير مفعّل: ضع مفتاح Ably في ملف config.js';return}
- const A=new Ably.Realtime({key:CFG.ABLY_KEY});
+ if(!window.AblyPubSub||!window.CFG||!CFG.ABLY_KEY||CFG.ABLY_KEY.includes('ضع')){$('#ps').textContent='الجرس غير مفعّل: ضع مفتاح Ably في ملف config.js';return}
+ const A=AblyPubSub.createClient({key:CFG.ABLY_KEY,clientId:'host'});
  CH=A.channels.get('hq-'+ROOM);
  CH.subscribe('buzz',m=>{const t=m.data&&m.data.t;if(t==1||t==2)buzz(t)});
  const cnt=()=>CH.presence.get().then(l=>{[1,2].forEach(t=>{$('#c'+t).textContent='📱'+l.filter(x=>x.data&&x.data.t==t).length})}).catch(()=>{});

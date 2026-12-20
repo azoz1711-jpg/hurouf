@@ -27,7 +27,7 @@ input,button{font:inherit}
 <body>
 <div id="jn"><h1>حروف العنة</h1><p>اكتب رقم الغرفة واختر فريقك</p><input id="rm" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="رقم الغرفة"><div class="tb" style="margin-top:16px"><button style="background:var(--t1)" data-t="1">الفريق ١</button><button style="background:var(--t2)" data-t="2">الفريق ٢</button></div></div>
 <div id="pv" hidden><h1 id="pt"></h1><button id="pb" class="wait">…</button><div id="pm"></div></div>
-<script src="https://cdn.ably.com/lib/ably.min-2.js"></script>
+<script src="https://cdn.ably.com/lib/ably.min-3.js"></script>
 <script src="config.js"></script>
 <script>
 const $=s=>document.querySelector(s),Q=new URLSearchParams(location.search);
@@ -36,9 +36,9 @@ function go(room,t){
  const b=$('#pb'),m=$('#pm');$('#pt').textContent='الفريق '+t;
  const set=(x,c,y)=>{b.textContent=x;b.className=c;m.textContent=y||''};
  set('…','wait','جارٍ الاتصال…');
- if(!window.Ably||!window.CFG||CFG.ABLY_KEY.includes('ضع')){m.textContent='الجرس غير مفعّل: المفتاح غير مضبوط';return}
+ if(!window.AblyPubSub||!window.CFG||CFG.ABLY_KEY.includes('ضع')){m.textContent='الجرس غير مفعّل: المفتاح غير مضبوط';return}
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
- const A=new Ably.Realtime({key:CFG.ABLY_KEY}),CH=A.channels.get('hq-'+room);
+ const pid=(()=>{const n=()=>'p'+Math.random().toString(36).slice(2,9);try{let x=localStorage.getItem('pid');if(!x){x=n();localStorage.setItem('pid',x)}return x}catch(e){return n()}})();const A=AblyPubSub.createClient({key:CFG.ABLY_KEY,clientId:pid}),CH=A.channels.get('hq-'+room);
  let last={s:'idle'},sig='',ct;
  const draw=()=>{const d=last;if(d.n)$('#pt').textContent=d.n[t-1];clearInterval(ct);
   if(d.s=='open'&&d.al.includes(t))set('اضغط!','go','سارع قبل الفريق الآخر');
@@ -46,7 +46,7 @@ function go(room,t){
   else if(d.s=='ans'&&d.t==t){let n=d.d||3;const L=()=>n>0?'لديك '+n+' ثوانٍ':'انتهى الوقت';set('جاوب!','ans',L());ct=setInterval(()=>{n--;m.textContent=L();if(n<=0)clearInterval(ct)},1000)}
   else if(d.s=='ans')set(d.d==10?'انتظر':'سبقك!','wait',d.d==10?'الفرصة الآن للفريق الآخر':'الفريق الآخر يجيب');
   else set('انتظر','wait','اختاروا حرفاً من الشاشة')};
- A.connection.on('connected',()=>{CH.presence.enterClient('p'+t+'-'+Math.random().toString(36).slice(2,7),{t}).catch(()=>{});if(sig==='')set('انتظر','wait','بانتظار المقدّم…')});
+ A.connection.on('connected',()=>{CH.presence.enter({t}).catch(()=>{});if(sig==='')set('انتظر','wait','بانتظار المقدّم…')});
  ['failed','disconnected','suspended'].forEach(k=>A.connection.on(k,x=>{const r=x&&x.reason;m.style.direction='ltr';m.textContent=r?('Error '+r.code+': '+r.message):('Connection: '+k)}));
  CH.subscribe('st',x=>{const d=x.data;if(!d||!d.s)return;last=d;const g=JSON.stringify([d.s,d.al,d.t,d.d]);if(g!=sig){sig=g;draw()}});
  b.onpointerdown=()=>{if(b.className!='go')return;navigator.vibrate&&navigator.vibrate(80);set('تم ✓','wait','');sig='';CH.publish('buzz',{t}).catch(()=>{})};
