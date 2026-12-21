@@ -1,14 +1,14 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
 const AR=[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'],rooms=new Map();
 const BANK=JSON.parse(fs.readFileSync(path.join(__dirname,'questions.json'),'utf8'));
-const files={'/':'index.html','/index.html':'index.html','/mod.html':'mod.html','/play.html':'play.html','/net.js':'net.js'};
+const files={'/':'index.html','/index.html':'index.html','/mod.html':'mod.html','/play.html':'play.html','/net.js':'net.js','/questions.html':'questions.html','/questions.json':'questions.json'};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8'};
 const server=http.createServer((req,res)=>{const f=files[new URL(req.url,'http://localhost').pathname];if(!f){res.writeHead(404);return res.end('404')}res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/json; charset=utf-8','Cache-Control':'no-store'});fs.createReadStream(path.join(__dirname,f)).pipe(res)});
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function code(){let s='';for(let i=0;i<6;i++)s+=alphabet[Math.random()*alphabet.length|0];return s}
 function broadcast(r){r.last=Date.now();for(const c of r.clients)if(c.readyState===1)c.send(JSON.stringify(view(r,c.role==='mod')))}
 function event(r,type,extra={}){r.ev={id:++r.seq,type,...extra}}
-function makeRoom(id){const letters=[...AR.filter(x=>(BANK[x]||[]).length)].sort(()=>Math.random()-.5).slice(0,25);const r={id,clients:new Set(),names:['الفريق البرتقالي','الفريق الأخضر'],cells:letters.map(l=>({l,o:0})),turn:1,over:false,win:null,R:null,seq:0,ev:{id:0,type:'new'},last:Date.now(),used:{}};rooms.set(id,r);return r}
+function makeRoom(id){const letters=[...AR.filter(x=>(BANK[x]||[]).length)].sort(()=>Math.random()-.5).slice(0,25);const r={id,clients:new Set(),bank:JSON.parse(JSON.stringify(BANK)),names:['الفريق البرتقالي','الفريق الأخضر'],cells:letters.map(l=>({l,o:0})), turn:1,over:false,win:null,R:null,seq:0,ev:{id:0,type:'new'},last:Date.now(),used:{}};rooms.set(id,r);return r}
 function roomCode(){let x;do{x=code()}while(rooms.has(x));return x}
 function winPath(r,t){const id=(a,b)=>a*5+b,starts=[];for(let k=0;k<5;k++){const i=t===1?id(0,k):id(k,0);if(r.cells[i]?.o===t)starts.push(i)}const prev=new Map(starts.map(i=>[i,-1])),q=[...starts];while(q.length){const i=q.shift(),a=i/5|0,b=i%5;if(t===1?a===4:b===4){const p=[];for(let x=i;x!==-1;x=prev.get(x))p.push(x);return p}const neighbors=[[a,b-1],[a,b+1]];for(const A of [a-1,a+1])if(A>=0&&A<5){if(A%2===0){neighbors.push([A,b],[A,b+1])}else{neighbors.push([A,b],[A,b-1])}}for(const[A,B]of neighbors){if(A<0||A>4||B<0||B>4)continue;const j=id(A,B);if(r.cells[j]?.o===t&&!prev.has(j)){prev.set(j,i);q.push(j)}}}return null}
 function clearTimer(r){clearTimeout(r.timer);r.timer=null}
@@ -20,7 +20,7 @@ function settle(r,ok,t){const R=r.R;if(!R)return;clearTimer(r);if(ok){r.cells[R.
  }else if(R.phase==='answer2'||R.phase==='answerOpen'){reopenQuestion(r)}
  broadcast(r)}
 function skip(r,reason='skip'){const R=r.R;if(!R)return;clearTimer(r);r.turn=3-r.turn;r.R=null;event(r,reason);broadcast(r)}
-function pick(r,i){if(r.R||r.over||!Number.isInteger(i)||!r.cells[i]||r.cells[i].o)return;const l=r.cells[i].l,list=BANK[l]||[];if(!list.length)return;r.R={i,l,questions:list.map(x=>({q:String(x.q),a:String(x.a)})),phase:'choose',first:0,eligible:0,source:'read',until:0};event(r,'pick',{i,l});broadcast(r)}
+function pick(r,i){if(r.R||r.over||!Number.isInteger(i)||!r.cells[i]||r.cells[i].o)return;const l=r.cells[i].l,list=r.bank[l]||[];if(!list.length)return;r.R={i,l,questions:list.map(x=>({q:String(x.q),a:String(x.a)})),phase:'choose',first:0,eligible:0,source:'read',until:0};event(r,'pick',{i,l});broadcast(r)}
 function chooseQuestion(r,n){const R=r.R;if(!R||R.phase!=='choose'||!Number.isInteger(n)||!R.questions?.[n])return;const q=R.questions[n];R.q=q.q;R.a=q.a;delete R.questions;R.phase='read';event(r,'question-ready',{i:R.i,l:R.l});broadcast(r)}
 function cancelPick(r){if(r.R?.phase!=='choose')return;r.R=null;event(r,'cancel-pick');broadcast(r)}
 function startAnswer(r,t,source){const R=r.R;R.first=R.first||t;R.eligible=t;R.source=source;R.phase=source==='steal'?'answer2':source==='open'?'answerOpen':'answer1';R.until=Date.now()+3000;event(r,'buzz',{team:t});clearTimer(r);r.timer=setTimeout(()=>{if(r.R!==R)return;if(R.phase==='answer1'){if(R.source==='read'){R.phase='read2';R.until=0;event(r,'answer-timeout',{team:t})}else{R.phase='steal';R.eligible=3-t;R.until=Date.now()+10000;event(r,'steal-open',{team:R.eligible});r.timer=setTimeout(()=>{if(r.R===R&&R.phase==='steal'){reopenQuestion(r,'steal-expired');broadcast(r)}},10000)}}else if(R.phase==='answerOpen'||R.phase==='answer2'){reopenQuestion(r)}else reopenQuestion(r,'attempt-expired');broadcast(r)},3000);broadcast(r)}
@@ -29,8 +29,9 @@ function doneReading(r){const R=r.R;if(!R)return;if(R.phase==='open'){skip(r,'ho
 function counts(r){const c={tv:0,mod:0,t1:0,t2:0};for(const x of r.clients)c[x.role]++;return c}
 function view(r,priv){const R=r.R;const secret=priv?(R?.phase==='choose'?{questions:R.questions.map(x=>x.q)}:R&&R.q!==undefined?{q:R.q,a:R.a}:{ }):{};return{type:'state',now:Date.now(),room:r.id,names:r.names,cells:r.cells,turn:r.turn,over:r.over,win:r.win,conn:counts(r),ev:r.ev,R:R?{i:R.i,l:R.l,phase:R.phase,first:R.first,eligible:R.eligible,source:R.source,until:R.until,...secret}:null}}
 function action(r,c,m){const role=c.role;if(!m||typeof m!=='object')return;if(role==='tv'){
+ if(m.type==='bank'&&m.bank&&typeof m.bank==='object'){const bank={};for(const l of AR){bank[l]=Array.isArray(m.bank[l])?m.bank[l].filter(x=>x&&typeof x.q==='string'&&typeof x.a==='string').map(x=>({q:x.q.trim().slice(0,300),a:x.a.trim().slice(0,100)})).filter(x=>x.q&&x.a).slice(0,100):[]}r.bank=bank;if(!r.R&&r.cells.every(c=>!c.o)){const available=AR.filter(l=>r.bank[l]?.length);r.cells=[...available].sort(()=>Math.random()-.5).slice(0,25).map(l=>({l,o:0}))}event(r,'bank-updated');broadcast(r)}
  if(m.type==='names'&&Array.isArray(m.names)){r.names=[0,1].map(i=>String(m.names[i]||'').trim().slice(0,24)||`الفريق ${i+1}`);broadcast(r)}
- if(m.type==='new'){clearTimer(r);r.cells=[...AR.filter(x=>(BANK[x]||[]).length)].sort(()=>Math.random()-.5).slice(0,25).map(l=>({l,o:0}));r.turn=+m.first===2?2:1;r.over=false;r.win=null;r.R=null;r.used={};event(r,'new');broadcast(r)}
+ if(m.type==='new'){clearTimer(r);r.cells=[...AR.filter(x=>(r.bank[x]||[]).length)].sort(()=>Math.random()-.5).slice(0,25).map(l=>({l,o:0}));r.turn=+m.first===2?2:1;r.over=false;r.win=null;r.R=null;r.used={};event(r,'new');broadcast(r)}
  }
  if(role==='mod'){if(m.type==='pick')pick(r,+m.i);else if(m.type==='question')chooseQuestion(r,+m.i);else if(m.type==='cancelPick')cancelPick(r);else if(m.type==='done')doneReading(r);else if(m.type==='judge')settle(r,!!m.ok,RTeam(r));else if(m.type==='skip')skip(r);else if(m.type==='buzz')buzz(r,+m.team)}
  if((role==='t1'||role==='t2')&&m.type==='buzz')buzz(r,role==='t1'?1:2)
