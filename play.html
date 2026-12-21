@@ -11,6 +11,33 @@ html,body{max-width:100%;overflow-x:hidden}
  .buzz{width:min(68vw,240px);border-width:6px;font-size:38px}
  .message{font-size:14px}
 }
+
+/* Keep the team buzzer comfortably tappable while fitting short landscape screens. */
+@media (orientation:landscape) and (max-height:620px){
+ body{min-height:100vh;min-height:100dvh;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));overflow-y:auto}
+ .app{width:min(100%,560px);max-height:100%;overflow-y:auto}
+ .card{padding:clamp(10px,2.6vh,18px) clamp(12px,3vw,20px);border-radius:20px}
+ .title{font-size:clamp(21px,5vh,27px)}
+ .join{margin-top:9px}
+ .join input{padding:9px}
+ .teamchoose{gap:7px;margin-top:8px}
+ .teamchoose button{padding:8px;font-size:clamp(11px,2.4vh,14px)}
+ .status{margin:7px 0;font-size:12px}
+ .teamname{font-size:clamp(18px,4.2vh,22px)}
+ .ring{width:37px;height:37px;margin:5px auto}
+ .buzz{width:min(42vh,210px);border-width:5px;font-size:clamp(30px,7vh,42px)}
+ .message{min-height:35px;margin-top:7px;font-size:14px}
+ .counter{min-height:30px;font-size:24px}
+ .muted{font-size:11px;margin:7px 0}
+}
+@media (orientation:landscape) and (max-height:400px){
+ .card{padding:8px 12px}
+ .ring{width:30px;height:30px;margin:3px auto}
+ .buzz{width:min(38vh,160px);border-width:4px;font-size:30px}
+ .message{min-height:28px;margin-top:4px}
+ .muted{margin:4px 0}
+}
+
 </style></head><body><main class="app"><section class="card"><h1 class="title">🔔 جرس الفريق</h1><div id="joinBox"><p class="muted">اكتب رمز الغرفة واختر فريقك</p><div class="join"><input id="room" maxlength="6" placeholder="ABC234" aria-label="رمز الغرفة"></div><div class="teamchoose"><button id="team1">🟠 الفريق البرتقالي</button><button id="team2">🟢 الفريق الأخضر</button></div><button class="btn" id="join" style="width:100%;margin-top:12px">اتصال بالغرفة</button></div><div id="playBox" class="hidden"><div class="status" id="status">جارٍ الاتصال…</div><div class="teamname" id="teamName"></div><div class="ring" id="ring">—</div><button class="buzz" id="buzz" disabled>🔔</button><div class="message" id="message">بانتظار اختيار الحرف</div><div class="counter" id="counter"></div><p class="muted">السؤال يظهر للمقدّم فقط؛ استمع له قبل الإجابة.</p></div><div class="err" id="err"></div></section></main><script src="net.js"></script><script>
 const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);let room=P.get('room')?.toUpperCase(),team=+(P.get('team')||0),net,S,pressed=false,connected=false,audioCtx=null,lastEventId=null;
 function prepareBell(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioCtx=audioCtx||new C();if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}function playBell(){if(!audioCtx)return;try{const now=audioCtx.currentTime;[880,1174,1568].forEach((hz,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),at=now+i*.07;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.17,at+.015);g.gain.exponentialRampToValueAtTime(.0001,at+.28);o.connect(g);g.connect(audioCtx.destination);o.start(at);o.stop(at+.3)})}catch{}}
