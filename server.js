@@ -44,7 +44,7 @@ function settle(r,ok,t){const R=r.R;if(!R||!['answer1','answer2','answerOpen'].i
  }else if(R.phase==='answer2'||R.phase==='answerOpen'){reopenQuestion(r)}
  broadcast(r)}
 function skip(r,reason='skip'){const R=r.R;if(!R)return;clearTimer(r);r.turn=3-r.turn;r.R=null;event(r,reason);broadcast(r)}
-function pick(r,i){if(r.R||r.over||!Number.isInteger(i)||!r.cells[i]||r.cells[i].o)return;r.started=true;const l=r.cells[i].l,list=r.bank[l]||[];if(!list.length)return;r.R={i,l,questions:list.map(x=>({q:String(x.q),a:String(x.a)})),phase:'choose',first:0,eligible:0,source:'read',until:0};event(r,'pick',{i,l});broadcast(r)}
+function pick(r,i){if(r.R||r.over||!Number.isInteger(i)||!r.cells[i]||r.cells[i].o)return;r.bank=JSON.parse(JSON.stringify(BANK));r.started=true;const l=r.cells[i].l,list=r.bank[l]||[];if(!list.length)return;r.R={i,l,questions:list.map(x=>({q:String(x.q),a:String(x.a)})),phase:'choose',first:0,eligible:0,source:'read',until:0};event(r,'pick',{i,l});broadcast(r)}
 function chooseQuestion(r,n){const R=r.R;if(!R||R.phase!=='choose'||!Number.isInteger(n)||!R.questions?.[n])return;const q=R.questions[n];R.q=q.q;R.a=q.a;delete R.questions;R.phase='read';event(r,'question-ready',{i:R.i,l:R.l});broadcast(r)}
 function pickRandom(r){if(r.R||r.over)return;const choices=r.cells.map((cell,i)=>cell.o?null:i).filter(i=>i!==null);if(!choices.length)return;pick(r,choices[Math.random()*choices.length|0])}
 function cancelPick(r){if(r.R?.phase!=='choose')return;r.R=null;event(r,'cancel-pick');broadcast(r)}
