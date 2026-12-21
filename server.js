@@ -1,9 +1,33 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{WebSocketServer}=require('ws');
+const https=require('https');
 const AR=[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'],rooms=new Map();
-const BANK=JSON.parse(fs.readFileSync(path.join(__dirname,'questions.json'),'utf8'));
+let BANK=JSON.parse(fs.readFileSync(path.join(__dirname,'questions.json'),'utf8'));
 const files={'/':'index.html','/index.html':'index.html','/mod.html':'mod.html','/play.html':'play.html','/net.js':'net.js','/questions.html':'questions.html','/questions.json':'questions.json'};
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8'};
-const server=http.createServer((req,res)=>{const f=files[new URL(req.url,'http://localhost').pathname];if(!f){res.writeHead(404);return res.end('404')}res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/json; charset=utf-8','Cache-Control':'no-store'});fs.createReadStream(path.join(__dirname,f)).pipe(res)});
+const server=http.createServer(async(req,res)=>{
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ if(pathname==='/api/questions'&&req.method==='POST'){
+  const adminKey=process.env.QUESTIONS_ADMIN_KEY,githubToken=process.env.GITHUB_TOKEN;
+  if(!adminKey||!githubToken){res.writeHead(503,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({error:'إعداد الحفظ المركزي غير مكتمل على الخادم'}))}
+  if(req.headers['x-admin-key']!==adminKey){res.writeHead(401,{'Content-Type':'application/json; charset=utf-8'});return res.end(JSON.stringify({error:'رمز الإدارة غير صحيح'}))}
+  let raw='';req.on('data',chunk=>{raw+=chunk;if(raw.length>1500000){res.writeHead(413);res.end();req.destroy()}});
+  req.on('end',async()=>{try{
+   const submitted=JSON.parse(raw),bank={};
+   for(const l of AR){if(!Array.isArray(submitted[l]))throw Error('بنية بنك الأسئلة غير صحيحة');bank[l]=submitted[l].map(x=>{if(!x||typeof x.q!=='string'||typeof x.a!=='string')throw Error('سؤال غير صالح');const q=x.q.trim(),a=x.a.trim();if(!q||!a||q.length>300||a.length>100)throw Error('تحقق من السؤال والإجابة');return{q,a}});if(bank[l].length>100)throw Error('عدد الأسئلة للحرف يتجاوز الحد المسموح')}
+   const body=JSON.stringify(bank,null,2);
+   const get=await fetch('https://api.github.com/repos/azoz1711-jpg/hurouf/contents/questions.json',{headers:{Authorization:'Bearer '+githubToken,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+   if(!get.ok)throw Error('تعذر قراءة ملف الأسئلة من GitHub');
+   const current=await get.json();
+   const put=await fetch('https://api.github.com/repos/azoz1711-jpg/hurouf/contents/questions.json',{method:'PUT',headers:{Authorization:'Bearer '+githubToken,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'},body:JSON.stringify({message:'Update question bank from editor',content:Buffer.from(body,'utf8').toString('base64'),sha:current.sha})});
+   if(!put.ok){const detail=await put.text();console.error('GitHub question save failed',put.status,detail.slice(0,500));throw Error('رفض GitHub حفظ ملف الأسئلة')}
+   BANK=bank;for(const r of rooms.values()){if(!r.R)r.bank=JSON.parse(JSON.stringify(bank))}
+   res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify({ok:true,count:Object.values(bank).reduce((n,a)=>n+a.length,0)}));
+  }catch(e){res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({error:e.message||'تعذر حفظ بنك الأسئلة'}))}});
+  return
+ }
+ if(pathname==='/questions.json'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});return res.end(JSON.stringify(BANK))}
+ const f=files[pathname];if(!f){res.writeHead(404);return res.end('404')}res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/json; charset=utf-8','Cache-Control':'no-store'});fs.createReadStream(path.join(__dirname,f)).pipe(res)
+});
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function code(){let s='';for(let i=0;i<6;i++)s+=alphabet[Math.random()*alphabet.length|0];return s}
 function broadcast(r){r.last=Date.now();for(const c of r.clients)if(c.readyState===1)c.send(JSON.stringify(view(r,c.role==='mod')))}
