@@ -14,7 +14,7 @@
 <script>
 const ALPHABET=[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'],STORE='huroof-custom-bank-v1',PARAMS=new URLSearchParams(location.search),$=s=>document.querySelector(s);let bank={},letter='ا',defaults={},dirty=false;
 const names={'ا':'الألف','ب':'الباء','ت':'التاء','ث':'الثاء','ج':'الجيم','ح':'الحاء','خ':'الخاء','د':'الدال','ذ':'الذال','ر':'الراء','ز':'الزاي','س':'السين','ش':'الشين','ص':'الصاد','ض':'الضاد','ط':'الطاء','ظ':'الظاء','ع':'العين','غ':'الغين','ف':'الفاء','ق':'القاف','ك':'الكاف','ل':'اللام','م':'الميم','ن':'النون','ه':'الهاء','و':'الواو','ي':'الياء'};
-$('#back').href='/?room='+(PARAMS.get('room')||'');
+$('#back').href='/?room='+(PARAMS.get('room')||'')+'&host='+(PARAMS.get('host')||'');
 function normalize(raw){const out={};for(const l of ALPHABET){out[l]=(Array.isArray(raw&&raw[l])?raw[l]:[]).filter(x=>x&&typeof x.q==='string'&&typeof x.a==='string').map(x=>({q:x.q.trim(),a:x.a.trim()}))}return out}
 function markDirty(){dirty=true;$('#status').textContent='لديك تعديلات غير محفوظة';$('#status').classList.remove('ok')}
 function drawLetters(){const nav=$('#letters');nav.replaceChildren(...ALPHABET.map(l=>{const b=document.createElement('button');b.type='button';b.className='letter'+(l===letter?' active':'');b.setAttribute('aria-label','حرف '+names[l]+': '+(bank[l]||[]).length+' سؤال');const label=document.createElement('span');label.textContent=l;const count=document.createElement('small');count.textContent=(bank[l]||[]).length;b.append(label,count);b.onclick=()=>{letter=l;drawLetters();drawRows()};return b}))}
