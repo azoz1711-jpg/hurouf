@@ -39,6 +39,42 @@ html,body{max-width:100%;overflow-x:hidden}
  .usedTag{font-size:9px;padding:3px 6px}
  #chooseCard .actions{grid-template-columns:1fr}
 }
+
+/* Compact moderator controls for phones and tablets held in landscape. */
+@media (orientation:landscape) and (max-height:620px){
+ body{min-height:100vh;min-height:100dvh;overflow-x:hidden}
+ .wrap{width:min(100%,900px);padding:8px clamp(9px,2vw,22px) 14px}
+ .head{gap:8px;margin-bottom:6px}
+ .head h1{font-size:clamp(19px,3vw,24px)}
+ .room{font-size:10px}
+ .room b{font-size:14px;letter-spacing:1px}
+ .status{padding:6px 9px;font-size:11px;margin-bottom:6px}
+ .card{padding:10px;margin-bottom:6px;border-radius:16px}
+ .card h2{margin-bottom:6px;font-size:14px}
+ .teams{gap:6px}
+ .team{padding:7px 9px}
+ .pickActions{gap:6px;margin:5px 0 7px}
+ .pickActions .btn,.actions .btn{padding:8px 10px;font-size:13px}
+ .letters{margin:6px auto;--hexw:min(13vw,12vh,62px)}
+ .letter{font-size:clamp(18px,4vh,27px)}
+ .qoptions{max-height:min(43dvh,260px)}
+ .qoption{padding:8px 10px;font-size:13px;line-height:1.35}
+ .qnum{width:24px;height:24px}
+ .bigstatus{padding:6px;font-size:15px}
+ .timer{min-height:34px;font-size:32px}
+ .question{font-size:clamp(20px,4vw,28px);line-height:1.35;margin:8px 0}
+ .answer{font-size:20px;padding:6px 10px}
+ .actions{gap:6px}
+}
+@media (orientation:landscape) and (max-height:400px){
+ .wrap{padding-top:5px;padding-bottom:8px}
+ .card{padding:8px;margin-bottom:5px}
+ .status{padding:5px 8px}
+ .qoptions{max-height:38dvh}
+ .letters{--hexw:min(13vw,10.5vh,52px)}
+ .timer{min-height:29px;font-size:28px}
+}
+
 </style></head><body><main class="wrap"><header class="head"><h1>🎙️ هاتف المقدّم</h1><div class="room">الغرفة <b id="code">—</b></div></header><div id="connect" class="card"><p>أدخل رمز الغرفة الظاهر على الشاشة الرئيسية.</p><div class="join"><input id="roomInput" maxlength="6" placeholder="ABC234" aria-label="رمز الغرفة"><button class="btn" id="join">اتصال</button></div></div><div id="status" class="status">غير متصل</div><section id="teamCard" class="card hidden"><h2>حالة الفرق</h2><div class="teams"><div class="team"><b id="name1">الفريق الأول</b><small id="c1">بانتظار الاتصال</small></div><div class="team"><b id="name2">الفريق الثاني</b><small id="c2">بانتظار الاتصال</small></div></div><p class="muted" id="turn"></p></section><section id="pickCard" class="card hidden"><h2 id="pickTitle">اختيار الحرف</h2><div class="pickActions"><button class="btn" id="randomFirst">🎲 اختيار حرف عشوائي</button><button class="btn secondary" id="manualFirst">⌨️ اختيار حرف يدويًا</button><button class="btn secondary hidden" id="cancelManual">رجوع لخيارات البداية</button></div><div class="letters hidden" id="letters"></div></section><section id="chooseCard" class="card hidden"><h2 id="chooseTitle">اختر السؤال</h2><p class="muted">اختر السؤال الذي ستقرأه؛ لن يظهر نصه أو إجابته للاعبين. يظهر بلون ذهبي ما سبق استخدامه في هذا المتصفح.</p><div class="qoptions" id="questionOptions"></div><div class="actions" style="margin-top:10px"><button class="btn secondary" id="clearUsed">مسح علامات الاستخدام</button><button class="btn secondary" id="backLetters">العودة إلى الحروف</button></div></section><section id="questionCard" class="card hidden"><div class="bigstatus" id="phase"></div><div class="timer" id="timer"></div><h2 id="letter"></h2><div class="question" id="question"></div><div class="answer hidden" id="answer"></div><p class="muted" id="hint"></p><div class="actions" id="readingActions"><button class="btn" id="done">انتهيت من قراءة السؤال</button><button class="btn secondary" id="skip">تجاوز السؤال</button></div><div class="actions hidden" id="judge"><button class="btn good" id="yes">الإجابة صحيحة</button><button class="btn bad" id="no">الإجابة خاطئة</button></div></section><div id="err" class="muted"></div></main><script src="net.js"></script><script>
 const $=s=>document.querySelector(s),alphabet=[...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'];const params=new URLSearchParams(location.search);let room=params.get('room')?.toUpperCase(),hostToken=params.get('host')||'',net,S,closed=true;const USED_KEY='huroof-used-questions-v1:'+room;function normalizedQuestion(q){return String(q||'').trim().replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/\s+/g,' ').toLowerCase()}function readUsed(){try{const value=JSON.parse(localStorage.getItem(USED_KEY)||'[]');return new Set(Array.isArray(value)?value:[])}catch{return new Set()}}let usedQuestions=readUsed();function questionUsageId(l,q){return l+'|'+normalizedQuestion(q)}function markQuestionUsed(l,q){usedQuestions.add(questionUsageId(l,q));try{localStorage.setItem(USED_KEY,JSON.stringify([...usedQuestions]))}catch{}}
 function connect(id){if(!/^[a-f0-9]{32}$/i.test(hostToken)){$('#err').textContent='افتح رابط المقدّم من شاشة اللعبة حتى يتم التحقق من صلاحيتك';return}room=id.toUpperCase();history.replaceState({},'',`/mod.html?room=${room}&host=${hostToken}`);$('#code').textContent=room;$('#connect').classList.add('hidden');$('#status').textContent='جارٍ الاتصال…';net=openNet('mod',room,m=>{if(m.type==='open'){closed=false;$('#status').textContent='متصل بالغرفة ✓';$('#status').classList.add('ok')}else if(m.type==='close'){closed=true;$('#status').textContent='انقطع الاتصال، إعادة المحاولة…';$('#status').classList.remove('ok')}else if(m.type==='error')$('#err').textContent=m.message;else if(m.type==='state')draw(m)},hostToken);$('#teamCard').classList.remove('hidden')}
