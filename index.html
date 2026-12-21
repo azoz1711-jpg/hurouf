@@ -63,9 +63,9 @@
 .pathRail:before,.pathRail:after{content:"";position:absolute;width:9px;height:9px;border:2px solid #f8faff;border-radius:50%;background:inherit;box-shadow:0 0 10px currentColor}
 .railTop:before,.railBottom:before{left:-4px;top:50%;transform:translateY(-50%)}.railTop:after,.railBottom:after{right:-4px;top:50%;transform:translateY(-50%)}
 .railLeft:before,.railRight:before{top:-4px;left:50%;transform:translateX(-50%)}.railLeft:after,.railRight:after{bottom:-4px;left:50%;transform:translateX(-50%)}
-.boardcard:fullscreen .pathFrame{--pathCell:min(16vw,15vh,180px);margin:0 clamp(12px,2vw,28px) 8px}.boardcard:fullscreen .pathFrame .hexgrid{--hexw:var(--pathCell)}
+.boardcard:fullscreen .pathFrame{--pathCell:min(16vw,15vh,180px);margin:0 0 8px}.boardcard:fullscreen .pathFrame .hexgrid{--hexw:var(--pathCell)}
 @media(max-width:850px){.pathFrame{--pathCell:clamp(58px,9.5vw,108px)}}
-@media(max-width:540px){.pathFrame{--pathCell:clamp(42px,12vw,60px);margin-inline:4px}.pathGuide{gap:8px;font-size:9px}.boardcard:fullscreen .pathFrame{--pathCell:min(17vw,14vh,100px);margin-inline:5px}}
+@media(max-width:540px){.pathFrame{--pathCell:clamp(42px,12vw,60px);margin-inline:4px}.pathGuide{gap:8px;font-size:9px}.boardcard:fullscreen .pathFrame{--pathCell:min(17vw,14vh,100px);margin-inline:0}}
 /* Full viewport winner screen, including when the board is the fullscreen element */
 .boardcard:fullscreen .winner{z-index:1000}
 .winner{z-index:1000;background:rgba(5,12,27,.84);backdrop-filter:blur(5px)}
