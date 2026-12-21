@@ -40,6 +40,6 @@ function action(r,c,m){const role=c.role;if(!m||typeof m!=='object')return;if(ro
 function RTeam(r){return r.R?.phase==='answer2'?r.R.eligible:r.R?.eligible}
 const wss=new WebSocketServer({server,path:'/ws',perMessageDeflate:false});
 wss.on('connection',(c,req)=>{const u=new URL(req.url,'http://localhost'),role=u.searchParams.get('role'),id=(u.searchParams.get('room')||'').toUpperCase(),host=u.searchParams.get('host')||'';if(!/^[A-Z2-9]{6}$/.test(id)||!['tv','mod','t1','t2'].includes(role)){c.close(1008,'invalid room or role');return}if((role==='tv'||role==='mod')&&!/^[a-f0-9]{32}$/i.test(host)){c.send(JSON.stringify({type:'error',message:'رابط المضيف غير صالح'}));c.close(1008,'missing host key');return}let r=rooms.get(id);if(!r&&role==='tv')r=makeRoom(id,host);if((role==='tv'||role==='mod')&&r?.host!==host){c.send(JSON.stringify({type:'error',message:'لا تملك صلاحية المضيف لهذه الغرفة'}));c.close(1008,'host authorization failed');return}if(!r){c.send(JSON.stringify({type:'error',message:'الغرفة غير موجودة'}));c.close();return}c.role=role;r.clients.add(c);c.send(JSON.stringify(view(r,role==='mod')));broadcast(r);c.on('message',raw=>{try{const m=JSON.parse(raw);if(m.type!=='ping')action(r,c,m)}catch{}});c.on('close',()=>{r.clients.delete(c);broadcast(r)})});
-setInterval(()=>{for(const[id,r]of rooms)if(!r.clients.size&&Date.now()-r.last>6*3600000){clearTimer(r);rooms.delete(id)}},600000);
-const PORT=process.env.PORT||3000;server.listen(PORT,()=>console.log('listening',PORT));
-module.exports={server};
+const PORT=process.env.PORT||3000;
+if(require.main===module){setInterval(()=>{for(const[id,r]of rooms)if(!r.clients.size&&Date.now()-r.last>6*3600000){clearTimer(r);rooms.delete(id)}},600000);server.listen(PORT,()=>console.log('listening',PORT))}
+module.exports={server,winPath};
