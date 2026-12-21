@@ -181,8 +181,8 @@ body:before{background:#552878}
 @keyframes buzzAlertIn{from{opacity:0;transform:translateX(-50%) scale(.86)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 @media(max-width:850px){.pathFrame .cell{font-size:clamp(30px,5vh,48px)}.buzzAlert{width:90%;padding:14px 18px}}
 
-/* Remove uneven purple side notches behind the staggered hex rows */
-.leftWedge,.rightWedge{width:16%}
+/* Keep the colored side fields under the staggered board edges */
+.leftWedge,.rightWedge{width:22%}
 .pathFrame .hexgrid{isolation:isolate}
 .pathFrame .hexgrid:before{display:none}
 .pathFrame .hexgrid{--tile-gap:3px}
