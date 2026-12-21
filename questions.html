@@ -65,6 +65,13 @@ html,body{max-width:100%;overflow-x:hidden}
  .hint{display:none}
 }
 
+
+@media (orientation:landscape) and (max-height:620px) and (max-width:650px){
+ .head{flex-direction:row;align-items:center}
+ .head .btn{align-self:auto;flex:none;white-space:nowrap}
+ .brand{flex:1;min-width:0}
+ .brand p{display:none}
+}
 </style></head>
 <body><main class="wrap">
 <header class="head"><div class="brand"><div class="logo">ح</div><div><h1>تحرير بنك الأسئلة</h1><p>راجع الأسئلة وأجوبتها لكل حرف وعدّلها كما تريد.</p></div></div><a class="btn secondary" id="back">↩ العودة إلى شاشة اللعبة</a></header>
