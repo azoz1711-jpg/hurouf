@@ -1,25 +1,16 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {winPath}=require('./server');
-
-function board(owned=[]){const cells=Array.from({length:25},()=>({o:0}));for(const [team,r,c]of owned)cells[r*5+c].o=team;return{cells}}
-
-test('orange wins on a valid top-to-bottom staggered path',()=>{
-  const r=board([[1,0,2],[1,1,1],[1,2,1],[1,3,0],[1,4,0]]);
-  assert.deepEqual(new Set(winPath(r,1)),new Set([2,6,11,15,20]));
+function board(team,indices){const cells=Array.from({length:25},()=>({o:0}));for(const i of indices)cells[i].o=team;return {cells}}
+test('orange wins on the staggered path shown on the right-to-left board',()=>{
+ const path=[2,8,12,17,22];assert.deepEqual(new Set(winPath(board(1,path),1)),new Set(path));
 });
-
-test('a disconnected diagonal does not create an orange win',()=>{
-  const r=board([[1,0,2],[1,1,3],[1,2,3],[1,3,3],[1,4,3]]);
-  assert.equal(winPath(r,1),null);
+test('green wins across a staggered horizontal path',()=>{
+ assert.ok(winPath(board(2,[10,11,7,12,13,14]),2));
 });
-
-test('green wins horizontally through neighboring cells',()=>{
-  const r=board([[2,2,0],[2,2,1],[2,2,2],[2,2,3],[2,2,4]]);
-  assert.ok(winPath(r,2));
+test('a path using the opposite diagonal is disconnected',()=>{
+ assert.equal(winPath(board(1,[2,6,12,17,22]),1),null);
 });
-
-test('a broken orange route does not count as a win',()=>{
-  const r=board([[1,0,2],[1,1,1],[1,3,0],[1,4,0]]);
-  assert.equal(winPath(r,1),null);
+test('a broken route does not win',()=>{
+ assert.equal(winPath(board(1,[2,8,17,22]),1),null);
 });
